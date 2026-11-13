@@ -1,7 +1,16 @@
 package com.campus.remarket;
 
-import com.campus.remarket.dto.*;
-import com.campus.remarket.service.*;
+import com.campus.remarket.market.dto.SalesDto;
+
+import com.campus.remarket.review.dto.TradeReviewDto;
+
+import com.campus.remarket.trade.dto.TradeDto;
+
+import com.campus.remarket.market.service.SalesService;
+
+import com.campus.remarket.review.service.TradeReviewService;
+
+import com.campus.remarket.trade.service.TradeService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,12 +21,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Transactional
-@org.springframework.test.context.jdbc.Sql(statements="INSERT INTO student(unisno) VALUES ('student'),('buyer')")
+@org.springframework.test.context.jdbc.Sql(statements = "INSERT INTO student(unisno) VALUES ('student'),('buyer')")
 class TradeReviewFlowTests {
 
-    @Autowired TradeService tradeService;
-    @Autowired SalesService salesService;
-    @Autowired TradeReviewService reviewService;
+    @Autowired
+    TradeService tradeService;
+    @Autowired
+    SalesService salesService;
+    @Autowired
+    TradeReviewService reviewService;
 
     @Test
     @DisplayName("거래 완료 후 5점 평가 시 매너온도가 36.5도에서 37.0도로 0.5도 상승한다")

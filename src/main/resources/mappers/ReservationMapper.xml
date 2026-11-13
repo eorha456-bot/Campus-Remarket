@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.remarket.trade.dao.ReservationDao">
+  <select id="lockBuyer" resultType="long">SELECT member_id FROM student WHERE member_id=#{memberId} FOR UPDATE</select>
+  <select id="find" resultType="com.campus.remarket.trade.dao.ReservationDao$Saved">SELECT request_payload AS payload,response_json AS response FROM reservation_requests WHERE buyer_member_id=#{memberId} AND request_key=#{key}</select>
+  <insert id="insert">INSERT INTO reservation_requests(buyer_member_id,request_key,request_payload,order_id,response_json) VALUES(#{memberId},#{key},#{payload},#{orderId},#{response})</insert>
+</mapper>

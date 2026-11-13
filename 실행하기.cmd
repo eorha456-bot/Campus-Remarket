@@ -1,10 +1,18 @@
-@echo off
-chcp 65001 >nul
-cd /d "%~dp0"
-if exist "%~dp0config\local.env.cmd" call "%~dp0config\local.env.cmd"
-set "CAMPUS_JAVA=%~dp0app\runtime\bin\java.exe"
-if not exist "%CAMPUS_JAVA%" (echo Included Java runtime is missing. Extract the entire ZIP first. & pause & exit /b 1)
-echo Campus re:market - open http://localhost:8080/ after startup.
-echo To stop, press Ctrl+C in this window.
-"%CAMPUS_JAVA%" -Duser.timezone=Asia/Seoul -jar "%~dp0app\campus-remarket.jar"
-if errorlevel 1 pause
+@echo off
+setlocal
+cd /d "%~dp0"
+if not defined JAVA_HOME (
+    for /d %%J in ("%USERPROFILE%\.jdks\*25*") do (
+        if exist "%%~J\bin\java.exe" set "JAVA_HOME=%%~J"
+    )
+)
+if not defined GRADLE_USER_HOME set "GRADLE_USER_HOME=%USERPROFILE%\.gradle"
+if exist "storage\mysql-local\client.ini" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\start-local-mysql.ps1"
+    if errorlevel 1 (
+        pause
+        exit /b 1
+    )
+)
+call gradlew.bat bootRun
+if errorlevel 1 pause

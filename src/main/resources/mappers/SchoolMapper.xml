@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.remarket.member.dao.SchoolDao">
+  <resultMap id="school" type="com.campus.remarket.member.model.School" autoMapping="true"><id column="id" property="id"/></resultMap>
+  <select id="findById" resultMap="school">SELECT * FROM school WHERE id=#{id}</select>
+  <select id="lockById" resultMap="school">SELECT * FROM school WHERE id=#{id} FOR UPDATE</select>
+  <select id="findByName" resultMap="school">SELECT * FROM school WHERE name=#{name}</select>
+  <select id="findByCampusCode" resultMap="school">SELECT * FROM school WHERE campus_code=#{code}</select>
+  <select id="existsByName" resultType="boolean">SELECT COUNT(*) &gt; 0 FROM school WHERE name=#{name}</select>
+  <select id="findAllByOrderByNameAsc" resultMap="school">SELECT * FROM school ORDER BY name</select>
+  <select id="findByCampusCodeIsNotNullOrderByNameAsc" resultMap="school">SELECT * FROM school WHERE campus_code IS NOT NULL ORDER BY name</select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO school(name,region,email_domain,address,latitude,longitude,photo,map_image,campus_code,version)
+    VALUES(#{name},#{region},#{emailDomain},#{address},#{latitude},#{longitude},#{photo},#{mapImage},#{campusCode},0)
+  </insert>
+  <update id="update">UPDATE school SET name=#{name},region=#{region},email_domain=#{emailDomain},address=#{address},latitude=#{latitude},longitude=#{longitude},photo=#{photo},map_image=#{mapImage},campus_code=#{campusCode},version=version+1 WHERE id=#{id} AND version=#{version}</update>
+  <delete id="delete">DELETE FROM school WHERE id=#{id} AND version=#{version}</delete>
+  <select id="countMembers" resultType="long">SELECT COUNT(*) FROM member WHERE school_id=#{id}</select>
+  <select id="countUsages" resultType="long">SELECT (SELECT COUNT(*) FROM member WHERE school_id=#{id})+(SELECT COUNT(*) FROM sales WHERE school_id=#{id})+(SELECT COUNT(*) FROM board_posts WHERE school_id=#{id})+(SELECT COUNT(*) FROM shops WHERE school_id=#{id})</select>
+  <update id="updateBoardSchoolName">UPDATE board_posts SET school_name=#{name} WHERE school_id=#{id}</update>
+</mapper>

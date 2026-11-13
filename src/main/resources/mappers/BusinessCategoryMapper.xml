@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.remarket.shop.dao.BusinessCategoryDao">
+  <select id="list" resultType="com.campus.remarket.shop.service.BusinessCategoryService$Category">SELECT c.category_id AS id,c.name,c.version,(SELECT COUNT(*) FROM shops s WHERE s.busi_kind=c.name) AS shops FROM business_categories c ORDER BY c.category_id</select>
+  <select id="lockByName" resultType="long">SELECT category_id FROM business_categories WHERE name=#{name} FOR UPDATE</select>
+  <select id="lockById" resultType="com.campus.remarket.shop.service.BusinessCategoryService$Category">SELECT category_id AS id,name,version,0 AS shops FROM business_categories WHERE category_id=#{id} FOR UPDATE</select>
+  <insert id="insert">INSERT INTO business_categories(name) VALUES(#{name})</insert>
+  <update id="update">UPDATE business_categories SET name=#{name},version=version+1 WHERE category_id=#{id}</update>
+  <update id="renameShops">UPDATE shops SET busi_kind=#{name},version=version+1 WHERE busi_kind=#{previous}</update>
+  <select id="countShops" resultType="long">SELECT COUNT(*) FROM shops WHERE busi_kind=#{name}</select>
+  <delete id="delete">DELETE FROM business_categories WHERE category_id=#{id}</delete>
+</mapper>

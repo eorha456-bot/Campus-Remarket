@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.remarket.member.dao.MemberDao">
+  <resultMap id="member" type="com.campus.remarket.member.model.Member" autoMapping="true">
+    <id column="id" property="id"/>
+    <association property="school" resultMap="com.campus.remarket.member.dao.SchoolDao.school" columnPrefix="school_" notNullColumn="id"/>
+  </resultMap>
+  <sql id="selectMember">
+    SELECT m.*, s.id school_id, s.name school_name, s.region school_region,
+      s.email_domain school_email_domain, s.address school_address, s.latitude school_latitude,
+      s.longitude school_longitude, s.photo school_photo, s.map_image school_map_image,
+      s.campus_code school_campus_code, s.version school_version
+    FROM member m LEFT JOIN school s ON s.id=m.school_id
+  </sql>
+  <select id="findById" resultMap="member"><include refid="selectMember"/> WHERE m.id=#{id}</select>
+  <select id="lockId" resultType="long">SELECT id FROM member WHERE id=#{id} FOR UPDATE</select>
+  <select id="findByAccountKey" resultMap="member"><include refid="selectMember"/> WHERE m.account_key=#{accountKey}</select>
+  <select id="findByEmail" resultMap="member"><include refid="selectMember"/> WHERE m.email=#{email}</select>
+  <select id="existsByAccountKey" resultType="boolean">SELECT COUNT(*) &gt; 0 FROM member WHERE account_key=#{accountKey}</select>
+  <select id="existsByEmail" resultType="boolean">SELECT COUNT(*) &gt; 0 FROM member WHERE email=#{email}</select>
+  <select id="existsByBusinessNo" resultType="boolean">SELECT COUNT(*) &gt; 0 FROM member WHERE business_no=#{businessNo}</select>
+  <select id="existsByRole" resultType="boolean">SELECT COUNT(*) &gt; 0 FROM member WHERE role=#{role}</select>
+  <select id="findByOwnerIdOrderByIdAsc" resultMap="member"><include refid="selectMember"/> WHERE m.owner_id=#{ownerId} ORDER BY m.id</select>
+  <select id="countByOwnerId" resultType="long">SELECT COUNT(*) FROM member WHERE owner_id=#{ownerId}</select>
+  <select id="findAllByOrderByIdDesc" resultMap="member"><include refid="selectMember"/> ORDER BY m.id DESC</select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO member(login_id,account_key,password,name,email,phone,role,student_status,school_id,business_no,owner_id,shop_id,created_at,withdrawn)
+    VALUES(#{loginId},#{accountKey},#{password},#{name},#{email},#{phone},#{role},#{studentStatus},#{school.id},#{businessNo},#{ownerId},#{shopId},#{createdAt},#{withdrawn})
+  </insert>
+  <update id="update">
+    UPDATE member SET login_id=#{loginId},account_key=#{accountKey},password=#{password},name=#{name},email=#{email},phone=#{phone},role=#{role},
+      student_status=#{studentStatus},school_id=#{school.id},business_no=#{businessNo},owner_id=#{ownerId},shop_id=#{shopId},withdrawn=#{withdrawn} WHERE id=#{id}
+  </update>
+  <delete id="delete">DELETE FROM member WHERE id=#{id}</delete>
+</mapper>

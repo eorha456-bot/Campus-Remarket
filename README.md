@@ -1,140 +1,95 @@
-# 최신 최종본: 실제 문자 수신 완료 + 전체 변경 상세 보고서 (2026-11-04)
+# 캠퍼스 리마켓
 
-먼저 **00_전체변경사항_상세보고서.html**을 열어 주세요. 기능별 변경 전·후 비교, 주요 수정 파일, 테스트 결과, 실행·시연 방법을 17개 항목으로 정리했습니다. 같은 내용의 Markdown 보고서와 기존 누적 정리 문서도 포함합니다.
+학생 중고거래, 학교생활, 사장·매니저 센터, 관리자 화면을 하나의 Spring Boot 앱에서 제공합니다. IntelliJ에서는 `build.gradle`과 `src`가 있는 이 폴더를 열고 Gradle JVM을 JDK 25로 선택하세요. 실행 클래스는 `com.campus.remarket.CampusApplication`입니다.
 
-이메일과 거래 약속 문자는 실제 수신을 확인하고 공유 서버에 연결했습니다. 문자 시험 1건은 무료 포인트 45P를 사용했으며 유료 충전은 하지 않았습니다. **카카오 알림톡은 비즈니스 채널 인증을 위한 사업자/단체 증빙이 없어 현재 개인 프로젝트 조건에서는 미완료**입니다. 문자 API 키의 12월 4일 만료와 IP 제한 등은 **00_문자_실발송_연결완료.md**에 있습니다. 실제 비밀키·발신 비밀번호·회원 DB는 ZIP에 포함하지 않습니다.
+코드는 `com.campus.remarket` 아래에서 회원·상품·거래·후기·게시판·학교·가게 등 기능별로 분류하며, 운영 DB 접근은 모두 MyBatis DAO와 Mapper XML로 통일했습니다. [패키지 구조](docs/패키지-구조.md)와 [Java 파일별 역할](docs/파일별-역할.md)에서 수정할 위치를 찾을 수 있습니다.
 
----
+별도 MySQL 연결 전 로컬 시연은 `.\gradlew.bat demo`로 실행합니다. 학생 화면은 http://127.0.0.1:8091/sales/selectAll 입니다. [실행 방법·시연 계정·외부 MySQL 설정](docs/실행과-시연.md)을 참고하세요. 일반 실행은 MySQL을 계속 사용합니다.
 
-# 이전 단계 기록: 실제 이메일 연결 + 로그인 보안 적용 (2026-11-04)
+별도 서버의 DB·계정·네트워크 준비와 IntelliJ 설정 순서는 [MySQL 연결 절차](docs/MySQL-연결.md)에 정리했습니다. 실제 외부 서버 작업은 대상과 적용 범위를 확인하고 동의받은 뒤 진행합니다.
 
-**00_전체변경사항_최종정리.md**와 **00_이메일_로그인보안_연결완료.md**를 먼저 읽어 주세요. 현재 공유 서버의 아이디 찾기·비밀번호 재설정과 거래 약속 이메일은 실제 네이버 받은메일함 수신까지 확인했습니다. Spring Security 로그인 보호와 역할 검사를 추가했고 Java 테스트 85개가 통과했습니다. 문자·카카오 알림톡 실발송은 별도 서비스 설정이 남아 있습니다. 발신 비밀번호와 API 비밀키는 ZIP에 포함하지 않습니다.
+## 처음 열어 볼 파일
 
----
+| 화면 | 메인 HTML | 주소 |
+| --- | --- | --- |
+| 학생 | [student.html](src/main/resources/templates/pages/student.html) | `/sales/selectAll` |
+| 사장·매니저 | [owner.html](src/main/resources/templates/pages/owner.html) | `/owner/` |
+| 관리자 | [admin.html](src/main/resources/templates/pages/admin.html) | `/admin/` |
 
-# 최신 UI: 상품 상세 좋아요 상단 배치
+화면 세 개를 여는 코드는 [PortalPageController.java](src/main/java/com/campus/remarket/shared/controller/PortalPageController.java)에 있습니다. 기본 기능과 개선점, DB 연결 방식, 게시판 CRUD와 역할별 REST 요청 예시는 [팀원용 코드 설명서](docs/코드와-API.md)에 정리했습니다.
 
-상품 상세의 좋아요를 사진 위 오른쪽, 닫기(X) 왼쪽으로 옮겼습니다. 좋아요 개수와 목록 하트 연동을 유지하고 하단의 중복 버튼은 제거했습니다. 전체 내역은 **00_전체변경사항_최종정리.md**에 포함합니다.
+## Docker로 실행
 
----
+Docker Compose에서 MySQL 8.4와 앱을 함께 실행할 수 있습니다. PowerShell에서 프로젝트 폴더로 이동한 뒤 환경설정 파일을 복사합니다.
 
-# 최신 상태: 카카오 주소 자동 변환 실제 연결 완료
+```powershell
+Copy-Item .env.example .env
+```
 
-**00_카카오API_연결완료.md**와 **00_전체변경사항_최종정리.md**를 먼저 읽어 주세요. 현재 공유 서버의 도로명·지번 주소 검색 및 지도 핀 자동 이동을 검증했습니다. 실제 키는 ZIP에 포함하지 않습니다.
+`.env`의 `CAMPUS_DB_PASSWORD`와 `MYSQL_ROOT_PASSWORD`에 서로 다른 비밀번호를 입력합니다. 학생 회원가입에 사용할 학교 이메일 인증을 위해 `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM`도 메일 서비스 설정에 맞게 입력하세요. 기본 메일 연결은 587번 포트와 STARTTLS를 사용합니다.
 
----
+```powershell
+docker compose up --build -d
+docker compose logs -f app
+```
 
-# 최신 통합본: 학교생활·커뮤니티 버튼 정렬 / 상세 판매자 정보 / A·B·C
+| 화면 | 기본 로컬 주소 |
+| --- | --- |
+| 학생 마켓 | http://localhost:8080/sales/selectAll |
+| 학교 달력 | http://localhost:8080/sales/selectAll#life/calendar |
+| 사장·매니저 | http://localhost:8080/owner/ |
+| 관리자 | http://localhost:8080/admin/ |
 
-전체 누적 변경사항은 **00_전체변경사항_최종정리.md**에 정리했습니다. 최신 요청과 실행 안내는 해당 문서를 먼저 읽어 주세요.
+회원, 거래, 학생 행사는 `mysql_data` 볼륨에 저장하고 업로드한 사진은 `campus_uploads` 볼륨에 저장합니다. `docker compose down` 이후 같은 프로젝트에서 `docker compose up -d`로 다시 시작할 수 있습니다. `down -v`는 볼륨과 그 안의 데이터를 삭제합니다. 기존 MySQL이 PC의 3306번을 사용한다면 `.env`에서 `CAMPUS_MYSQL_PORT`를 다른 포트로 지정하세요.
 
----
+## IntelliJ 또는 Gradle로 실행
 
-# 최신 최종본: 내 프로필·회원별 매너온도·좋아요 통합
+이 PC에 준비한 프로젝트 전용 MySQL은 `127.0.0.1:3307`을 사용합니다. `실행하기.cmd`는 로컬 DB를 먼저 시작하며, IntelliJ 실행 방법과 종료 방법은 [이 PC의 MySQL 설정](docs/MySQL-local.md)을 참고하세요. 접속 정보는 Git에서 제외된 `config/local.properties`에서 읽습니다.
 
-먼저 **00_프로필_매너온도_통합안내.md**를 읽어 주세요. 사진 하트·좋아요 목록과 실제 가게 3곳을 유지하면서 프로필 및 판매글의 실제 회원 연결을 합쳤습니다.
+독립 MySQL 8.4 서버를 사용하거나, 위 설정 후 `docker compose up -d db`로 DB만 실행합니다. 아래 SQL은 **같은 PC의 MySQL**을 처음 준비하는 예시입니다. 별도 서버는 [MySQL 연결 절차](docs/MySQL-연결.md)의 접속 호스트·권한 설정을 따르세요. 두 번째 문장이 출력한 비밀번호를 복사해 앱의 `CAMPUS_DB_PASSWORD`에 설정하세요.
 
----
+```sql
+CREATE DATABASE campus_remarket CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+CREATE USER 'campus'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+GRANT ALL PRIVILEGES ON campus_remarket.* TO 'campus'@'localhost';
+```
 
-# 최종 수정본: 좋아요 통합 · 사진 위 하트
+PowerShell에서 아래 환경변수를 설정합니다. IntelliJ를 사용한다면 실행 구성의 환경변수에 같은 값을 입력하세요. Compose의 `.env`는 Docker Compose가 읽는 파일입니다.
 
-먼저 **00_좋아요통합_변경사항.md**를 읽어 주세요. 기존 실제 가게 3곳과 전체 변경사항은 **00_최종수정내역_먼저읽기.md**에 있습니다. 이전 관심목록은 좋아요 목록으로 통합했습니다.
+```powershell
+$env:CAMPUS_DB_URL = 'jdbc:mysql://localhost:3306/campus_remarket?connectionTimeZone=%2B09:00&forceConnectionTimeZoneToSession=true'
+$env:CAMPUS_DB_USER = 'campus'
+$env:CAMPUS_DB_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'MySQL 비밀번호' -AsSecureString)).Password
+.\gradlew.bat bootRun
+```
 
----
+Gradle 래퍼가 프로젝트에서 지정한 Gradle 버전을 내려받습니다. 전체 빌드와 회귀 테스트는 `.\gradlew.bat build`로 실행합니다. 자동 테스트는 테스트 전용 H2와 예시 계정을 사용합니다. 배포 JAR는 `build/libs/`에 생성됩니다.
 
-# 최종 수정본: 실제 가게 3곳 + 사장센터 상태 연동
+## 데이터 초기화와 기존 자료
 
-먼저 **00_최종수정내역_먼저읽기.md**를 읽어 주세요. 기존 1~9번과 무료 로컬 테스트를 포함합니다. 아래 내용은 이전 작업 이력입니다.
+서버는 `spring.sql.init.mode=always`로 테이블과 뷰를 준비합니다. 새 DB에는 가입과 게시판에 필요한 학교·분류가 등록됩니다. 회원 계정, 상품, 주문, 학생 행사는 사용자가 등록하면서 생깁니다.
 
----
+이전 SQL의 `GENERATED BY DEFAULT AS IDENTITY`는 MySQL에서 구문 오류를 일으켰고, 예시 계정 `demo-buyer`를 넣는 `data.sql`은 두 번째 실행 시 기본 키와 충돌했습니다. 현재 스키마는 MySQL의 `AUTO_INCREMENT`를 사용하며, 테이블을 처음 만들 때 인덱스를 함께 생성합니다. 기존 파일형 H2 DB에 실제 자료가 있다면 원본 DB를 닫고 복사본과 **새 빈 MySQL DB**를 준비한 뒤 이관 안내를 따르세요. [H2 자료 이관 안내](tools/H2-이관.md)
 
-# 커뮤니티·로그인·평가 집계 통합 수정본
+새 DB에서 학생과 사장은 회원가입 화면을 이용하고, 매니저는 사장이 센터에서 발급합니다. 첫 관리자 계정은 운영 담당자가 직접 등록할 수 있습니다. 아래 명령은 암호를 대화형으로 입력받아 BCrypt 해시를 출력합니다.
 
-**평가집계_수정안내.md**에서 최신 로그인 동작과 실행 주소를 먼저 확인하세요.
-기존 커뮤니티 게시판·댓글 수정도 함께 포함했습니다.
-아래 문서는 이전 버전의 기록입니다.
+```powershell
+docker run --rm -it httpd:2.4-alpine htpasswd -nBC 12 campusadmin
+docker compose exec db mysql -u campus -p campus_remarket
+```
 
----
+MySQL에서 아래 예문의 해시 자리에 앞 명령이 출력한 `campusadmin:` 뒤의 BCrypt 문자열을 입력합니다. 운영 담당자의 이메일로 바꾸면 계정 찾기에도 사용할 수 있습니다.
 
-# 최종 통합본: 회원가입 + 매너온도 평가
+```sql
+SET @admin_hash = '<BCrypt 해시>';
+INSERT INTO member (login_id, account_key, password, name, email, role, created_at, withdrawn)
+SELECT 'campusadmin', 'staff:campusadmin', @admin_hash, '운영 관리자', 'admin@example.org',
+       'ADMIN', CURRENT_TIMESTAMP(6), FALSE
+WHERE @admin_hash REGEXP '^[$]2[aby][$][0-9]{2}[$][./A-Za-z0-9]{53}$';
+```
 
+## 공개 HTTPS
 
+공개 서버를 사용할 때는 도메인의 DNS를 서버 IP로 연결하고 80·443 포트를 열어 둡니다. `.env`의 `CAMPUS_DOMAIN`에 호스트 이름을 입력한 뒤 `docker compose --profile https up -d --build`를 실행하면 Caddy가 인증서를 발급하고 요청을 앱에 전달합니다. 배포 서비스가 HTTPS와 기본 도메인을 제공하는 경우에는 앱에 외부 MySQL 연결 정보를 환경변수로 설정하고 업로드 경로 `/var/lib/campus/uploads`에 영구 저장소를 연결하세요.
 
-먼저 **최종본_변경내역.md**에서 조원 원본 유지 여부, 수정 이유, 접속 주소를 확인하세요.
-
-
-
-# 10차 회원가입 통합본
-
-
-
-조원 원본 화면을 반영했습니다. **회원가입_통합_변경사항.md**에서 원본 유지 파일과 조정 내역을 확인하세요.
-
-
-
-# Campus re:market v14
-
-
-
-학교생활 지도·커뮤니티·3장 배너·센터 이동·판매자 거래 약속 알림을 반영했습니다.
-
-
-
-먼저 **v14_변경사항.md**에서 변경 내용과 알림 설정 방법을 확인하세요. ZIP 전체를 풀고 **세사이트_모두실행.cmd**를 실행합니다. 외부 알림 발송은 서비스 설정 전에는 꺼져 있습니다.
-
-
-
-검증: Java 42개 테스트, 기존 센터 UI 도우미 20개 검사, 수정 JS 6개 구문 검사, H2 마이그레이션 및 브라우저 시나리오 확인. 실제 외부 발송은 수행하지 않았습니다.
-
-
-
----
-
-아래는 이전 v13 설명입니다. 현재 버전은 위 v14 문서를 우선 확인하세요.
-
-
-
-# Campus re:market v13
-
-
-
-사장센터·관리자 화면의 운영 흐름과 안정성을 보완한 버전입니다.
-
-
-
-먼저 **v13_변경내역_먼저읽기.html**을 더블클릭해서 변경 요약을 읽어 주세요.
-
-
-
-ZIP 전체를 풀고 **세사이트_모두실행.cmd**를 실행합니다. 포함된 Java 런타임을 사용합니다.
-
-
-
-- 학생: http://localhost:8080/
-
-- 사장·매니저: http://localhost:8081/ — owner1 / manager1
-
-- 관리자: http://localhost:8082/ — admin1
-
-- 시연 비밀번호: campus1234!
-
-
-
-주요 개선: 상태 전용 저장, 동시 수정 충돌 방지, 관리자 처리 이력·메모, 사장 안내, 미저장 내용 보호, 정렬·기간 검색·CSV, 매니저 삭제 인증 토큰 수정.
-
-
-
-검증: Java 테스트 38개, 공통 화면 코드 검증 20개 성공. 포함된 런타임 실행과 브라우저 데스크톱·모바일 화면을 확인했습니다.
-
-
-
-- [상세 변경내역](docs/v13_변경내역.md)
-
-- [실행·확인 방법](docs/v13_실행과확인방법.md)
-
-- [검증 결과](docs/v13_검증결과.md)
-
-
-
-기존 메모리 H2 구성입니다. 공통 서버 종료 시 저장 데이터와 이력이 초기화됩니다. 인터넷에 배포한 버전은 아닙니다. docs/v10~v12는 과거 기록입니다.
-
+지도에 사용할 키는 `.env.example`에서 변수 이름을 확인할 수 있습니다. Git에는 Gradle 래퍼와 소스, 실행 예시를 포함하며 실제 비밀번호와 키는 실행 환경에서 설정합니다.

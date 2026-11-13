@@ -1,28 +1,209 @@
-// Google Maps + Toss Payments TEST. 비밀 키와 승인은 Java 서버에서만 처리합니다.
-let runtimePromise,googlePromise,tossPromise;
-function runtimeConfig(){return runtimePromise??=api('integrations/config').catch(e=>{runtimePromise=null;throw e})}
-function externalScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.async=true;s.onload=resolve;s.onerror=()=>reject(Error('외부 연결을 불러오지 못했습니다.'));document.head.append(s)})}
-async function loadGoogle(key){if(window.google?.maps?.importLibrary)return;if(!googlePromise)googlePromise=new Promise((resolve,reject)=>{window.campusGoogleMapsReady=resolve;externalScript('https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&loading=async&callback=campusGoogleMapsReady&language=ko&region=KR').catch(reject)});return googlePromise}
-function loadToss(){if(window.TossPayments)return Promise.resolve();return tossPromise??=externalScript('https://js.tosspayments.com/v2/standard')}
-function renderIntegration(){
- $('#section-kicker').textContent='INHA CAMPUS · SAFE TRADE';$('#section-title').textContent='가까운 곳에서, 안심하고 만나요.';$('#section-sub').textContent='거래 장소와 약속한 가격을 확인하세요.';
- const root=$('#results');root.className='integration-view';root.replaceChildren();const p=products.find(x=>x.id===tradeProductId)||products[0];if(!p){root.append(el('p','empty','상품을 먼저 선택해 주세요.'));return}tradeProductId=p.id;
- const select=el('select','trade-select');select.setAttribute('aria-label','거래할 상품');products.forEach(x=>select.append(new Option(x.title+' · '+statusText(x),x.id)));select.value=p.id;select.onchange=()=>{tradeProductId=Number(select.value);history.replaceState(null,'','#trade/'+tradeProductId);renderIntegration()};root.append(select);
- const cols=el('div','integration-grid'),mapPanel=el('article','integration-panel'),payPanel=el('article','integration-panel');cols.append(mapPanel,payPanel);root.append(cols);
- const saved=p.order?.latitude!=null?{name:p.order.meetingPlace,lat:Number(p.order.latitude),lng:Number(p.order.longitude)}:null;let selected=p.customPlace||saved||previewPlaces[p.place||0];
- mapPanel.append(el('span','eyebrow','MEETING POINT'),el('h3','','거래 장소 지정'));const mapNode=el('div','campus-map live-map'),placeSelect=el('select');placeSelect.setAttribute('aria-label','거래 장소');previewPlaces.forEach((x,i)=>placeSelect.append(new Option(x.name,i)));placeSelect.value=p.place||0;const chosen=el('p','chosen-place','📍 '+selected.name),link=el('a','map-link','Google 지도에서 위치 보기 ↗');link.target='_blank';link.rel='noopener';function updateLink(){link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(selected.lat+','+selected.lng);chosen.textContent='📍 '+selected.name}updateLink();
- function embed(){mapNode.replaceChildren();const frame=el('iframe');frame.title='인하대학교 거래 장소 Google 지도';frame.loading='lazy';frame.referrerPolicy='no-referrer-when-downgrade';frame.src='https://maps.google.com/maps?q='+encodeURIComponent(selected.lat+','+selected.lng)+'&z=16&output=embed';mapNode.append(frame)}
- placeSelect.onchange=()=>{p.place=Number(placeSelect.value);p.customPlace=previewPlaces[p.place];renderIntegration()};
- mapPanel.append(mapNode,placeSelect,chosen);const save=actionButton(p.order?'이 장소로 약속 저장':'이 장소에서 약속 잡기',async()=>{if(!p.order){appointmentDialog(p);const form=$('#modal-body form'),select=form.querySelector('[name="meetingPlace"]');select.replaceChildren(new Option(selected.name,selected.name));form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button[type="submit"]');b.disabled=true;const ok=await perform(()=>api('trades','POST',{selno:p.id,meetingPlace:selected.name,latitude:selected.lat,longitude:selected.lng,meetingTime:form.querySelector('[name="meetingTime"]').value||null}),'거래 약속을 저장했어요.');if(!ok)b.disabled=false};return}save.disabled=true;const ok=await perform(()=>api('trades/'+p.order.orderId+'/meeting','PUT',{meetingPlace:selected.name,latitude:selected.lat,longitude:selected.lng,meetingTime:p.order.meetingTime}),'거래 장소를 저장했어요.',false);if(!ok)save.disabled=false},p.status==='done'||Boolean(p.order&&p.order.status!=='RESERVED'));
- mapPanel.append(save,link,el('p','fine-print','인하대학교 주변의 Google 지도입니다. 거래 장소를 선택하고 약속을 저장해 주세요.'));embed();
- runtimeConfig().then(async cfg=>{if(!cfg.mapsKey)return;await loadGoogle(cfg.mapsKey);if(!mapNode.isConnected)return;const {Map}=await google.maps.importLibrary('maps');mapNode.replaceChildren();const map=new Map(mapNode,{center:selected,zoom:16,mapId:'DEMO_MAP_ID',mapTypeControl:false,streetViewControl:false});const {AdvancedMarkerElement}=await google.maps.importLibrary('marker');const marker=new AdvancedMarkerElement({map,position:selected,title:selected.name});map.addListener('click',event=>{selected={name:'지도에서 선택한 장소 ('+event.latLng.lat().toFixed(5)+', '+event.latLng.lng().toFixed(5)+')',lat:event.latLng.lat(),lng:event.latLng.lng()};p.customPlace=selected;marker.position=selected;updateLink()})}).catch(()=>{if(mapNode.isConnected)embed()});
- payPanel.append(el('span','eyebrow','TOSS PAYMENTS'),el('h3','','거래 · 결제'),el('p','payment-product',p.title),el('strong','payment-amount',formatMoney(displayPrice(p))));if(p.order){payPanel.append(el('p','locked-price','약속한 거래 가격 유지'),el('p','fine-print','주문번호 '+p.order.orderId));}
- if(p.status==='done'){payPanel.append(el('p','locked-price','✓ 거래 완료'));if(p.order)renderTradeRating(payPanel,p.order.orderId);return}
- if(!p.order){payPanel.append(el('p','fine-print','먼저 약속을 확정하면 약속한 가격으로 결제할 수 있어요.'),actionButton('거래 약속 잡기',()=>appointmentDialog(p)));return}
- if(p.order.status==='PAID')payPanel.append(el('p','locked-price','토스 테스트 승인 확인 · 실제 출금 없음'));
- else {const status=el('p','sdk-status','토스 테스트 연결을 확인하는 중…'),button=actionButton('토스페이먼츠 테스트 결제창 열기',async()=>{button.disabled=true;try{const cfg=await runtimeConfig();const order=await api('payments/prepare','POST',{orderId:p.order.orderId});await loadToss();await TossPayments(cfg.tossClientKey).payment({customerKey:actorKey().replace(':','_')}).requestPayment({method:'CARD',amount:{currency:'KRW',value:order.amount},orderId:order.orderId,orderName:order.orderName,successUrl:location.origin+'/preview/payment-result.html',failUrl:location.origin+'/preview/payment-result.html?failed=1',card:{flowMode:'DEFAULT'}})}catch(e){toast(e.message||'결제창을 닫았어요.')}finally{button.disabled=false;await loadData()}},true);payPanel.append(button,status);runtimeConfig().then(cfg=>{button.disabled=!cfg.tossReady||p.order.buyer!==actorKey();status.textContent=cfg.tossReady?'TEST · 실제 출금 없이 결제창을 확인하세요.':'토스페이먼츠 테스트 키가 아직 없어 결제를 시작할 수 없어요.'}).catch(e=>status.textContent=e.message)}
- if(p.order.status==='RESERVED')payPanel.append(actionButton('예약 취소',()=>cancelReservation(p),false,'secondary wide'));
- if(['RESERVED','PAID'].includes(p.order.status))payPanel.append(actionButton('물건 전달 · 거래 완료',()=>completeTrade(p),false,'secondary wide'));
- payPanel.append(el('p','fine-print','대면 거래 완료와 토스 결제 승인은 별도로 기록해요. 실제 송금·정산은 지원하지 않습니다.'));
+let runtimePromise;
+let googlePromise;
+
+function runtimeConfig() {
+  if (!runtimePromise) {
+    runtimePromise = api('integrations/config').catch((error) => {
+      runtimePromise = null;
+      throw error;
+    });
+  }
+  return runtimePromise;
 }
-window.gm_authFailure=()=>{document.querySelectorAll('.live-map').forEach(n=>{n.replaceChildren(el('p','integration-error','Google 지도 인증을 확인해 주세요. 아래 Google 지도 링크로 위치를 확인할 수 있어요.'))})};
+
+function loadGoogle(key) {
+  if (window.google?.maps?.importLibrary) return Promise.resolve();
+  if (googlePromise) return googlePromise;
+  googlePromise = new Promise((resolve, reject) => {
+    window.campusGoogleMapsReady = resolve;
+    const script = document.createElement('script');
+    script.async = true;
+    script.src =
+      'https://maps.googleapis.com/maps/api/js?key=' +
+      encodeURIComponent(key) +
+      '&loading=async&callback=campusGoogleMapsReady&language=ko&region=KR';
+    script.onerror = () => {
+      googlePromise = null;
+      reject(Error('지도를 불러오지 못했습니다.'));
+    };
+    document.head.append(script);
+  });
+  return googlePromise;
+}
+
+function renderIntegration() {
+  $('#section-kicker').textContent = 'CAMPUS TRADE';
+  $('#section-title').textContent = '가까운 곳에서 만나요.';
+  $('#section-sub').textContent = '거래 장소와 약속한 가격을 확인하세요.';
+  const root = $('#results');
+  root.className = 'integration-view';
+  root.replaceChildren();
+
+  const product = products.find((item) => item.id === tradeProductId) || products[0];
+  if (!product) {
+    root.append(el('p', 'empty', '상품을 먼저 선택해 주세요.'));
+    return;
+  }
+  tradeProductId = product.id;
+  const select = el('select', 'trade-select');
+  select.setAttribute('aria-label', '거래할 상품');
+  products.forEach((item) =>
+    select.append(new Option(item.title + ' · ' + statusText(item), item.id)),
+  );
+  select.value = product.id;
+  select.onchange = () => {
+    tradeProductId = Number(select.value);
+    history.replaceState(null, '', '#trade/' + tradeProductId);
+    renderIntegration();
+  };
+
+  const columns = el('div', 'integration-grid');
+  const mapPanel = el('article', 'integration-panel');
+  const tradePanel = el('article', 'integration-panel');
+  columns.append(mapPanel, tradePanel);
+  root.append(select, columns);
+  renderMeetingMap(mapPanel, product);
+  renderTradeSummary(tradePanel, product);
+}
+
+function renderTradeSummary(panel, product) {
+  const order = product.order;
+  panel.append(
+    el('h3', '', '거래 약속'),
+    el('p', 'trade-product', product.title),
+    el('strong', 'trade-amount', formatMoney(order?.agreedPrice ?? displayPrice(product))),
+  );
+  if (order) panel.append(el('p', 'fine-print', '주문번호 ' + order.orderId));
+
+  if (product.status === 'done') {
+    panel.append(el('p', 'locked-price', '✓ 거래 완료'));
+    if (order) renderTradeRating(panel, order.orderId);
+    return;
+  }
+  if (!order) {
+    if (product.status === 'sale' && product.seller !== actorKey()) {
+      panel.append(actionButton('거래 약속 잡기', () => appointmentDialog(product)));
+    }
+    return;
+  }
+  if (order.status === 'RESERVED') {
+    panel.append(
+      actionButton('예약 취소', () => cancelReservation(product), false, 'secondary wide'),
+    );
+  }
+  if (order.status === 'RESERVED') {
+    panel.append(
+      actionButton('물건 전달 · 거래 완료', () => completeTrade(product), false, 'secondary wide'),
+    );
+  }
+}
+
+function renderMeetingMap(panel, product) {
+  const order = product.order;
+  const saved =
+    order?.latitude != null
+      ? { name: order.meetingPlace, lat: Number(order.latitude), lng: Number(order.longitude) }
+      : null;
+  let selected = product.customPlace || saved || previewPlaces[product.place || 0];
+  const mapNode = el('div', 'campus-map live-map');
+  const placeSelect = el('select');
+  placeSelect.setAttribute('aria-label', '거래 장소');
+  previewPlaces.forEach((place, index) => placeSelect.append(new Option(place.name, index)));
+  placeSelect.value = product.place || 0;
+  placeSelect.onchange = () => {
+    product.place = Number(placeSelect.value);
+    product.customPlace = previewPlaces[product.place];
+    renderIntegration();
+  };
+  const chosen = el('p', 'chosen-place');
+  const link = el('a', 'map-link', 'Google 지도에서 위치 보기 ↗');
+  link.target = '_blank';
+  link.rel = 'noopener';
+  function showPlace() {
+    link.href =
+      'https://www.google.com/maps/search/?api=1&query=' +
+      encodeURIComponent(selected.lat + ',' + selected.lng);
+    chosen.textContent = '📍 ' + selected.name;
+  }
+  function showEmbeddedMap() {
+    const frame = el('iframe');
+    frame.title = currentCampus.name + ' 거래 장소 Google 지도';
+    frame.loading = 'lazy';
+    frame.referrerPolicy = 'no-referrer-when-downgrade';
+    frame.src =
+      'https://maps.google.com/maps?q=' +
+      encodeURIComponent(selected.lat + ',' + selected.lng) +
+      '&z=16&output=embed';
+    mapNode.replaceChildren(frame);
+  }
+
+  const save = actionButton(
+    order ? '이 장소로 약속 저장' : '이 장소에서 약속 잡기',
+    async () => {
+      if (!order) {
+        appointmentDialog(product, selected);
+        return;
+      }
+      save.disabled = true;
+      const details = {
+        meetingPlace: selected.name,
+        latitude: selected.lat,
+        longitude: selected.lng,
+        meetingTime: order.meetingTime,
+      };
+      const ok = await perform(
+        () => api('trades/' + order.orderId + '/meeting', 'PUT', details),
+        '거래 장소를 저장했어요.',
+        false,
+      );
+      if (!ok) save.disabled = false;
+    },
+    order
+      ? order.status !== 'RESERVED'
+      : product.status !== 'sale' || product.seller === actorKey(),
+  );
+
+  panel.append(el('h3', '', '거래 장소 지정'), mapNode, placeSelect, chosen, save, link);
+  showPlace();
+  showEmbeddedMap();
+  runtimeConfig()
+    .then(async (config) => {
+      if (!config.mapsKey) return;
+      await loadGoogle(config.mapsKey);
+      const { Map } = await google.maps.importLibrary('maps');
+      const { AdvancedMarkerElement } = await google.maps.importLibrary('marker');
+      if (!mapNode.isConnected) return;
+      mapNode.replaceChildren();
+      const map = new Map(mapNode, {
+        center: selected,
+        zoom: 16,
+        mapId: 'DEMO_MAP_ID',
+        mapTypeControl: false,
+        streetViewControl: false,
+      });
+      const marker = new AdvancedMarkerElement({ map, position: selected, title: selected.name });
+      map.addListener('click', (event) => {
+        const lat = event.latLng.lat();
+        const lng = event.latLng.lng();
+        selected = {
+          name: '지도에서 선택한 장소 (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ')',
+          lat,
+          lng,
+        };
+        product.customPlace = selected;
+        marker.position = selected;
+        showPlace();
+      });
+    })
+    .catch(() => {
+      if (mapNode.isConnected) showEmbeddedMap();
+    });
+}
+
+window.gm_authFailure = () => {
+  document.querySelectorAll('.live-map').forEach((node) => {
+    node.replaceChildren(
+      el('p', 'integration-error', '아래 Google 지도 링크에서 거래 위치를 확인할 수 있어요.'),
+    );
+  });
+};
