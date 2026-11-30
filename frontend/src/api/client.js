@@ -15,9 +15,13 @@ export async function request(path, options = {}) {
   if (!SAFE_METHODS.has(method) && !headers.has('X-Account-CSRF') && !headers.has('X-CSRF-Token')) {
     const csrf = await request('/api/security/csrf');
     headers.set(csrf.headerName, csrf.token);
+    if (csrf.headerName !== 'X-CSRF-Token') {
+      headers.set('X-CSRF-Token', csrf.token);
+    }
   }
   const hasBody = options.body !== undefined;
-  if (hasBody) headers.set('Content-Type', 'application/json');
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  if (hasBody && !isFormData) headers.set('Content-Type', 'application/json');
 
   let response;
   try {
@@ -26,7 +30,7 @@ export async function request(path, options = {}) {
       credentials: 'same-origin',
       cache: 'no-store',
       headers,
-      body: hasBody ? JSON.stringify(options.body) : undefined,
+      body: hasBody ? (isFormData ? options.body : JSON.stringify(options.body)) : undefined,
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
@@ -46,7 +50,9 @@ export async function request(path, options = {}) {
   if (!response.ok) {
     const fallback = response.status === 401
       ? '로그인이 필요해요. 다시 로그인해 주세요.'
-      : '요청을 처리하지 못했어요. 다시 확인해 주세요.';
+      : response.status >= 500
+        ? '백엔드 서버와 통신하지 못했어요. Spring Boot 서버가 실행 중인지 확인한 뒤 다시 시도해 주세요.'
+        : '요청을 처리하지 못했어요. 다시 확인해 주세요.';
     throw new ApiError(data?.message || fallback, response.status);
   }
   // DELETE 등 본문이 없는 정상 응답도 처리한다.

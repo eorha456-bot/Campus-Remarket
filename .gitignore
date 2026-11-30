@@ -57,3 +57,8 @@ out/
 /frontend/coverage/
 /frontend/.env*
 !/frontend/.env.example
+
+### E2E ###
+/e2e/node_modules/
+/e2e/test-results/
+

@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { request } from '../api/client.js';
 import { createEvent, getEvents, getOfficialEvents } from '../api/events.js';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const LOGIN_URL = '/login.html?next=react-calendar';
+const LOGIN_PATH = '/login?next=/calendar';
 
 function todayInSeoul() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
@@ -153,7 +154,7 @@ export default function CalendarPage({ session }) {
             {formOpen ? '등록 폼 닫기' : '＋ 일정 등록'}
           </button>
         ) : (
-          <a className="button primary" href={LOGIN_URL}>＋ 일정 등록</a>
+          <Link className="button primary" to={LOGIN_PATH}>＋ 일정 등록</Link>
         )}
       </div>
 
@@ -165,7 +166,7 @@ export default function CalendarPage({ session }) {
               ? '학교 행사 조회와 등록은 학생 계정으로 이용할 수 있어요.'
               : '로그인하면 우리 학교 공지와 학생들이 등록한 행사를 함께 볼 수 있어요.'}
           </p>
-          {!session?.authenticated && <a className="button" href={LOGIN_URL}>로그인하고 일정 보기</a>}
+          {!session?.authenticated && <Link className="button" to={LOGIN_PATH}>로그인하고 일정 보기</Link>}
         </div>
       ) : (
         <>

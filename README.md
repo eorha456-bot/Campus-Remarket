@@ -6,23 +6,26 @@
 
 별도 MySQL 연결 전 로컬 시연은 `.\gradlew.bat demo`로 실행합니다. 학생 화면은 http://127.0.0.1:8091/sales/selectAll 입니다. [실행 방법·시연 계정·외부 MySQL 설정](docs/실행과-시연.md)을 참고하세요. 일반 실행은 MySQL을 계속 사용합니다.
 
-## 2차 React 화면과 REST API
+## React 통합 SPA와 REST API
 
-`frontend/`에 React 화면을 추가했습니다. 상품 화면과 학교 행사 화면은 기존 Spring Boot REST API를 호출하며, 로그인 세션과 MyBatis·MySQL을 공유합니다. 수업 자료 `13students`처럼 화면 컴포넌트와 API 요청 코드를 나누었습니다.
+`frontend/`에 전체 화면을 통합한 React 19 SPA를 구현했습니다. 루트 주소(`/`)로 접속하면 `/react/index.html#/`로 자동 이동하며, 학생(중고거래·타임할인·학교 일정·커뮤니티·주변 가게·거래/알림·매너온도 프로필·계정 설정), 사장·매니저 센터, 관리자 센터, 로그인/회원가입까지 13개 화면이 기존 Spring Boot REST API·세션·MyBatis·MySQL을 공유합니다.
 
-JDK 25와 Node.js 24(npm 포함)를 준비한 뒤 `.\gradlew.bat demo`로 실행하면 React도 함께 빌드됩니다. 주소는 http://127.0.0.1:8091/react/index.html#/ 입니다. 일반 MySQL 실행에서는 http://localhost:8080/react/index.html#/ 을 사용합니다. [React 실행·코드 흐름](docs/React-실행.md)에 개발 서버 실행과 주요 파일을 정리했습니다.
+- `ErrorBoundary` 및 `React.lazy`/`Suspense` 라우트 코드 스플리팅을 적용해 초기 번들을 경량화했습니다.
+- 기존 Thymeleaf/HTML 화면(`/sales/selectAll`, `/owner/`, `/admin/`)도 호환성을 위해 그대로 유지됩니다.
+
+JDK 25와 Node.js 24+(npm 포함)를 준비한 뒤 `.\gradlew.bat demo`로 실행하면 React도 함께 빌드됩니다. 주소는 http://127.0.0.1:8091/ (또는 http://127.0.0.1:8091/react/index.html#/)입니다. 일반 MySQL 실행에서는 http://localhost:8080/ 을 사용합니다. [React 실행·코드 흐름](docs/React-실행.md)에 개발 서버 실행, 주요 파일, Playwright E2E 검증 방법을 정리했습니다.
 
 별도 서버의 DB·계정·네트워크 준비와 IntelliJ 설정 순서는 [MySQL 연결 절차](docs/MySQL-연결.md)에 정리했습니다. 실제 외부 서버 작업은 대상과 적용 범위를 확인하고 동의받은 뒤 진행합니다.
 
 ## 처음 열어 볼 파일
 
-| 화면 | 메인 HTML | 주소 |
+| 화면 | React 진입 경로 | 레거시 HTML 경로 |
 | --- | --- | --- |
-| 학생 | [student.html](src/main/resources/templates/pages/student.html) | `/sales/selectAll` |
-| 사장·매니저 | [owner.html](src/main/resources/templates/pages/owner.html) | `/owner/` |
-| 관리자 | [admin.html](src/main/resources/templates/pages/admin.html) | `/admin/` |
+| 통합 홈(학생 마켓) | `/` → `/react/index.html#/` | `/sales/selectAll` ([student.html](src/main/resources/templates/pages/student.html)) |
+| 사장·매니저 센터 | `/react/index.html#/owner` | `/owner/` ([owner.html](src/main/resources/templates/pages/owner.html)) |
+| 관리자 센터 | `/react/index.html#/admin` | `/admin/` ([admin.html](src/main/resources/templates/pages/admin.html)) |
 
-화면 세 개를 여는 코드는 [PortalPageController.java](src/main/java/com/campus/remarket/shared/controller/PortalPageController.java)에 있습니다. 기본 기능과 개선점, DB 연결 방식, 게시판 CRUD와 역할별 REST 요청 예시는 [팀원용 코드 설명서](docs/코드와-API.md)에 정리했습니다.
+화면 라우팅과 루트 리다이렉트는 [PortalPageController.java](src/main/java/com/campus/remarket/shared/controller/PortalPageController.java)와 [App.jsx](frontend/src/App.jsx)에 있습니다. 기본 기능과 개선점, DB 연결 방식, 게시판 CRUD와 역할별 REST 요청 예시는 [팀원용 코드 설명서](docs/코드와-API.md)에 정리했습니다.
 
 ## Docker로 실행
 

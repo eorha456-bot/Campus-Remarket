@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class PortalPageController {
     @GetMapping("/")
     public String home() {
-        return "redirect:/sales/selectAll";
+        return "redirect:/react/index.html#/";
     }
 
     @GetMapping({"/sales/selectAll", "/preview/index.html"})

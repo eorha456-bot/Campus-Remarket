@@ -22,6 +22,37 @@ export function deleteProduct(id) {
   return request(`/api/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
+export function startDiscount(id, rate) {
+  return request(`/api/products/${encodeURIComponent(id)}/discount`, {
+    method: 'POST',
+    body: { rate: Number(rate) },
+  });
+}
+
+export function endDiscount(id) {
+  return request(`/api/products/${encodeURIComponent(id)}/discount-end`, { method: 'POST' });
+}
+
+export function bumpProduct(id) {
+  return request(`/api/products/${encodeURIComponent(id)}/bump`, { method: 'POST' });
+}
+
+export function getSellerProfile(saleId) {
+  return request(`/api/products/${encodeURIComponent(saleId)}/seller-profile`);
+}
+
+function optionalPrice(value, fallback) {
+  if (value === undefined) return fallback ?? null;
+  if (value === '' || value === null) return null;
+  return Number(value);
+}
+
+function optionalText(value, fallback) {
+  if (value === undefined) return fallback ?? null;
+  const trimmed = String(value ?? '').trim();
+  return trimmed || null;
+}
+
 // PUT은 전체 수정이므로, 화면에서 편집하지 않는 사진·구입가도 보존한다.
 export function productInput(form, existing = {}) {
   return {
@@ -30,11 +61,11 @@ export function productInput(form, existing = {}) {
     oprice: Number(form.oprice),
     location: form.location.trim(),
     detail: form.detail.trim(),
-    photo1: existing.photo1 ?? null,
-    photo2: existing.photo2 ?? null,
-    photo3: existing.photo3 ?? null,
-    buyprice: existing.buyprice ?? null,
-    wishprice: existing.wishprice ?? null,
+    photo1: optionalText(form.photo1, existing.photo1),
+    photo2: optionalText(form.photo2, existing.photo2),
+    photo3: optionalText(form.photo3, existing.photo3),
+    buyprice: optionalPrice(form.buyprice, existing.buyprice),
+    wishprice: optionalPrice(form.wishprice, existing.wishprice),
   };
 }
 

@@ -1,23 +1,135 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CATEGORIES, getProducts } from '../api/products.js';
+import { getEngagementState, toggleEngagement } from '../api/social.js';
 import { ErrorMessage, Loading } from '../components/Feedback.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 
+function isDiscountActive(product) {
+  if (!product || product.status !== '판매중') return false;
+  if (Number(product.discount || 0) <= 0) return false;
+  if (product.currentPrice != null && product.oprice != null && product.currentPrice < product.oprice) {
+    return true;
+  }
+  return Boolean(product.endtime && new Date(product.endtime).getTime() > Date.now());
+}
+
+function getExposureTag(product) {
+  if (product.bumpedAt) {
+    const bumpedMs = new Date(product.bumpedAt).getTime();
+    if (!Number.isNaN(bumpedMs) && Date.now() - bumpedMs < 48 * 60 * 60 * 1000) {
+      return { label: '↟ 끌어올림', kind: 'bump' };
+    }
+  }
+  if (product.regtime) {
+    const regMs = new Date(product.regtime).getTime();
+    if (!Number.isNaN(regMs) && Date.now() - regMs < 24 * 60 * 60 * 1000) {
+      return { label: 'NEW', kind: 'new' };
+    }
+  }
+  return null;
+}
+
+async function fetchEngagementChunked(targets) {
+  const results = [];
+  for (let i = 0; i < targets.length; i += 100) {
+    const slice = targets.slice(i, i + 100);
+    const rows = await getEngagementState(slice);
+    results.push(...rows);
+  }
+  return Object.fromEntries(results.map((row) => [String(row.id), row]));
+}
+
 export default function ProductList({ session }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('전체');
   const [sort, setSort] = useState('default');
+  const [discountOnly, setDiscountOnly] = useState(false);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [campusPhotoOk, setCampusPhotoOk] = useState(true);
+
+  const schoolName = session?.member?.schoolName || '';
+  const campusPhotoUrl = schoolName ? `/school-photos/${encodeURIComponent(schoolName)}.jpg` : '';
+
+  const slides = [
+    {
+      eyebrow: '우리 캠퍼스의 작은 순환',
+      title: '필요했던 그 물건,\n같은 캠퍼스에 있어요.',
+      desc: '전공책부터 실습 준비물까지.\n잘 쓰던 물건에 다음 학기를 선물하세요.',
+      ctaLabel: '＋ 판매하기',
+      ctaTo: '/products/new',
+      badge: 're:use',
+      badgeSub: '다시 쓰는 우리의 캠퍼스',
+    },
+    {
+      eyebrow: '24시간 타임 할인 & 매너 거래',
+      title: '믿을 수 있는 학교 인증,\n가볍게 직거래해요.',
+      desc: '학교 이메일 인증과 매너온도로\n캠퍼스 안에서 안심하고 거래할 수 있어요.',
+      ctaLabel: '내 거래·알림 보기',
+      ctaTo: '/trades',
+      badge: '36.5°C',
+      badgeSub: '따뜻한 캠퍼스 매너',
+    },
+    {
+      eyebrow: schoolName ? `${schoolName} 캠퍼스 라이프` : '캠퍼스 주변 혜택',
+      title: schoolName ? `${schoolName} 주변 가게와\n학사일정도 한눈에.` : '캠퍼스 주변 가게와\n학사일정도 한눈에.',
+      desc: '실시간 영업 상태, 학생 할인 혜택,\n캠퍼스 커뮤니티 소식까지 모아봤어요.',
+      ctaLabel: '주변 가게 둘러보기',
+      ctaTo: '/shops',
+      badge: 'local',
+      badgeSub: schoolName || '우리 동네 캠퍼스',
+      useCampusPhoto: Boolean(campusPhotoUrl && campusPhotoOk),
+    },
+  ];
+
+  useEffect(() => {
+    setCampusPhotoOk(true);
+  }, [campusPhotoUrl]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % 3);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const products = useQuery({
     queryKey: ['products', session.member?.id ?? 'guest'],
     queryFn: getProducts,
   });
 
-  const visible = (products.data || []).filter((product) => {
+  const allItems = products.data || [];
+  const saleTargets = allItems.map((p) => `SALE:${p.selno}`);
+  const engagementQuery = useQuery({
+    queryKey: ['engagement-batch', 'SALE', session.member?.id ?? 'guest', saleTargets.join(',')],
+    queryFn: () => fetchEngagementChunked(saleTargets),
+    enabled: saleTargets.length > 0,
+  });
+
+  const toggleLike = useMutation({
+    mutationFn: ({ id, active }) => toggleEngagement('SALE', id, 'like', active),
+    onSuccess: (updated) => {
+      const memberKey = session.member?.id ?? 'guest';
+      queryClient.setQueryData(['engagement', `SALE:${updated.id}`, memberKey], updated);
+      queryClient.setQueryData(
+        ['engagement-batch', 'SALE', memberKey, saleTargets.join(',')],
+        (prev) => ({ ...(prev || {}), [String(updated.id)]: updated }),
+      );
+      queryClient.invalidateQueries({ queryKey: ['my-likes'] });
+    },
+  });
+
+  const engagementMap = engagementQuery.data || {};
+  const discountedCount = allItems.filter((p) => isDiscountActive(p)).length;
+
+  const visible = allItems.filter((product) => {
     const matchesCategory = category === '전체' || product.category === category;
+    const matchesDiscount = !discountOnly || isDiscountActive(product);
     const words = `${product.name} ${product.detail || ''} ${product.location || ''}`.toLocaleLowerCase();
-    return matchesCategory && words.includes(search.trim().toLocaleLowerCase());
+    return matchesCategory && matchesDiscount && words.includes(search.trim().toLocaleLowerCase());
   });
   if (sort !== 'default') {
     visible.sort((a, b) => {
@@ -26,23 +138,78 @@ export default function ProductList({ session }) {
     });
   }
 
+  function handleQuickLike(event, productId, currentlyLiked) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!session?.authenticated) {
+      navigate('/login?next=/');
+      return;
+    }
+    toggleLike.mutate({ id: productId, active: !currentlyLiked });
+  }
+
+  const activeSlide = slides[slideIdx];
+
   return (
     <>
-      <section className="market-hero">
+      <section className="market-hero" aria-label="캠퍼스 주요 안내">
         <div>
-          <span className="eyebrow">우리 캠퍼스의 작은 순환</span>
-          <h1>필요했던 그 물건,<br />같은 캠퍼스에 있어요.</h1>
-          <p>전공책부터 실습 준비물까지.<br />잘 쓰던 물건에 다음 학기를 선물하세요.</p>
-          <Link className="button primary" to="/products/new">＋ 판매하기</Link>
+          <span className="eyebrow">{activeSlide.eyebrow}</span>
+          <h1 style={{ whiteSpace: 'pre-line' }}>{activeSlide.title}</h1>
+          <p style={{ whiteSpace: 'pre-line' }}>{activeSlide.desc}</p>
+          <div className="hero-carousel-controls">
+            <Link className="button primary" to={activeSlide.ctaTo}>{activeSlide.ctaLabel}</Link>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+              <button
+                type="button"
+                className="button small"
+                aria-label="이전 배너"
+                onClick={() => setSlideIdx((prev) => (prev + slides.length - 1) % slides.length)}
+              >
+                ‹
+              </button>
+              {slides.map((s, idx) => (
+                <button
+                  key={s.eyebrow}
+                  type="button"
+                  className={`hero-dot ${idx === slideIdx ? 'active' : ''}`}
+                  aria-label={`${idx + 1}번 배너 보기`}
+                  aria-pressed={idx === slideIdx}
+                  onClick={() => setSlideIdx(idx)}
+                />
+              ))}
+              <button
+                type="button"
+                className="button small"
+                aria-label="다음 배너"
+                onClick={() => setSlideIdx((prev) => (prev + 1) % slides.length)}
+              >
+                ›
+              </button>
+            </div>
+          </div>
         </div>
-        <div className="hero-symbol" aria-hidden="true"><span>re:use</span><small>다시 쓰는 우리의 캠퍼스</small></div>
+        {activeSlide.useCampusPhoto ? (
+          <img
+            className="hero-campus-photo"
+            src={campusPhotoUrl}
+            alt={`${schoolName} 캠퍼스 전경`}
+            onError={() => setCampusPhotoOk(false)}
+          />
+        ) : (
+          <div className="hero-symbol" aria-hidden="true">
+            <span>{activeSlide.badge}</span>
+            <small>{activeSlide.badgeSub}</small>
+          </div>
+        )}
       </section>
+
       <section aria-labelledby="products-title">
         <div className="page-heading">
           <div>
             <span className="eyebrow">캠퍼스 물건 둘러보기</span>
             <h2 id="products-title">이번 학기, 가볍게 준비해요</h2>
-            <p className="muted">{session.member?.schoolName ? `${session.member.schoolName} 이웃들이 올린 물건을 만나보세요.` : '학교 이웃들이 올린 물건을 만나보세요.'}</p>
+            <p className="muted">{schoolName ? `${schoolName} 이웃들이 올린 물건을 만나보세요.` : '학교 이웃들이 올린 물건을 만나보세요.'}</p>
           </div>
           <Link className="text-link" to="/calendar">우리 학교 일정 보기 ↗</Link>
         </div>
@@ -57,8 +224,18 @@ export default function ProductList({ session }) {
         </div>
         <div className="category-tabs" aria-label="상품 카테고리">
           {['전체', ...CATEGORIES].map((name) => (
-            <button key={name} aria-pressed={category === name} className={category === name ? 'selected' : ''} onClick={() => setCategory(name)}>{name}</button>
+            <button key={name} type="button" aria-pressed={category === name} className={category === name ? 'selected' : ''} onClick={() => setCategory(name)}>
+              {name}
+            </button>
           ))}
+          <button
+            type="button"
+            aria-pressed={discountOnly}
+            className={discountOnly ? 'selected' : ''}
+            onClick={() => setDiscountOnly((v) => !v)}
+          >
+            🔥 타임 할인만 {discountedCount > 0 ? `(${discountedCount})` : ''}
+          </button>
         </div>
         {products.isPending ? <Loading /> : products.isError ? (
           <ErrorMessage error={products.error} retry={() => products.refetch()} />
@@ -73,17 +250,55 @@ export default function ProductList({ session }) {
               </div>
             ) : (
               <div className="product-grid">
-                {visible.map((product) => (
-                  <Link className="product-card" key={product.selno} to={`/products/${product.selno}`}>
-                    <ProductImage src={product.photo1} name={product.name} />
-                    <div className="product-body">
-                      <span className="product-category">{product.category}</span>
-                      <h3>{product.name}</h3>
-                      <strong className="price">{(product.currentPrice ?? product.oprice) === 0 ? '무료 나눔' : `${Number(product.currentPrice ?? product.oprice).toLocaleString('ko-KR')}원`}</strong>
-                      <p className="product-location">{product.location || product.sellerSchoolName}<span> · {product.status || '판매중'}</span></p>
-                    </div>
-                  </Link>
-                ))}
+                {visible.map((product) => {
+                  const state = engagementMap[String(product.selno)] || { liked: false, likeCount: 0 };
+                  const discounted = isDiscountActive(product);
+                  const exposure = getExposureTag(product);
+                  const finalPrice = product.currentPrice ?? product.oprice;
+                  return (
+                    <article className="product-card" key={product.selno}>
+                      <button
+                        type="button"
+                        className={`card-like-btn ${state.liked ? 'active-like' : ''}`}
+                        aria-label={`${product.name} 좋아요 (${state.likeCount ?? 0})`}
+                        aria-pressed={Boolean(state.liked)}
+                        title={session?.authenticated ? (state.liked ? '좋아요 취소' : '좋아요') : '로그인 후 좋아요'}
+                        disabled={toggleLike.isPending && toggleLike.variables?.id === product.selno}
+                        onClick={(event) => handleQuickLike(event, product.selno, state.liked)}
+                      >
+                        <span aria-hidden="true">{state.liked ? '♥' : '♡'}</span>
+                        <span>{state.likeCount ?? 0}</span>
+                      </button>
+                      <Link className="product-card-link" to={`/products/${product.selno}`}>
+                        <div className="card-media">
+                          <ProductImage src={product.photo1} name={product.name} category={product.category} />
+                          {product.status && product.status !== '판매중' && (
+                            <span className="status-overlay">{product.status}</span>
+                          )}
+                          {exposure && (!product.status || product.status === '판매중') && (
+                            <span className="exposure-badge">{exposure.label}</span>
+                          )}
+                        </div>
+                        <div className="product-body">
+                          <span className="product-category">{product.category}</span>
+                          <h3>{product.name}</h3>
+                          <div className="price-row">
+                            <strong className="price">
+                              {finalPrice === 0 ? '무료 나눔' : `${Number(finalPrice).toLocaleString('ko-KR')}원`}
+                            </strong>
+                            {discounted && (
+                              <>
+                                <span className="discount-pill">{product.discount}%</span>
+                                <del className="old-price">{Number(product.oprice).toLocaleString('ko-KR')}원</del>
+                              </>
+                            )}
+                          </div>
+                          <p className="product-location">{product.location || product.sellerSchoolName}<span> · {product.status || '판매중'}</span></p>
+                        </div>
+                      </Link>
+                    </article>
+                  );
+                })}
               </div>
             )}
           </>

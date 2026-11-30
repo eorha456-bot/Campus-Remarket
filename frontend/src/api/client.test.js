@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ApiError, logout, request } from './client.js';
 import { createEvent } from './events.js';
 import { ownsProduct, productInput } from './products.js';
+import { submitReview } from './trades.js';
 
 test('DELETE의 빈 성공 응답을 JSON 오류 없이 처리하고 CSRF 토큰을 자동 첨부한다', async (context) => {
   const calls = [];
@@ -87,3 +88,56 @@ test('본인 학생 상품에만 편집 버튼을 표시한다', () => {
   assert.equal(ownsProduct({ sellerMemberId: 12 }, { authenticated: false }), false);
   assert.equal(ownsProduct({ sellerMemberId: 12 }, { authenticated: true, member: { id: 12, role: 'ADMIN' } }), false);
 });
+
+test('자동 CSRF 발급 시 X-Account-CSRF와 X-CSRF-Token 헤더를 함께 첨부한다', async (context) => {
+  const calls = [];
+  context.mock.method(globalThis, 'fetch', async (path, options) => {
+    calls.push({ path, options });
+    return path.endsWith('/csrf')
+      ? Response.json({ headerName: 'X-Account-CSRF', token: 'shared-csrf-token' })
+      : Response.json({ ok: true });
+  });
+  await request('/api/owner/shop/status', { method: 'PUT', body: { status: '영업중', version: 1 } });
+  assert.equal(calls[1].options.headers.get('X-Account-CSRF'), 'shared-csrf-token');
+  assert.equal(calls[1].options.headers.get('X-CSRF-Token'), 'shared-csrf-token');
+  assert.equal(calls[1].options.headers.get('Content-Type'), 'application/json');
+});
+
+test('FormData 업로드 요청에서는 JSON Content-Type을 강제하지 않고 원본 FormData를 전송한다', async (context) => {
+  const calls = [];
+  context.mock.method(globalThis, 'fetch', async (path, options) => {
+    calls.push({ path, options });
+    return path.endsWith('/csrf')
+      ? Response.json({ headerName: 'X-Account-CSRF', token: 'upload-csrf' })
+      : Response.json({ name: 'school.png' });
+  });
+  const formData = new FormData();
+  formData.append('file', new Blob(['png'], { type: 'image/png' }), 'school.png');
+  const result = await request('/api/admin/catalog/images', { method: 'POST', body: formData });
+  assert.equal(result.name, 'school.png');
+  assert.equal(calls[1].options.headers.has('Content-Type'), false);
+  assert.equal(calls[1].options.body, formData);
+});
+
+test('백엔드 미실행 등으로 빈 500 응답이 오면 서버 실행 안내 오류를 전달한다', async (context) => {
+  context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 500 }));
+  await assert.rejects(request('/api/session'), (error) => {
+    assert.ok(error instanceof ApiError);
+    assert.equal(error.status, 500);
+    assert.match(error.message, /Spring Boot/);
+    return true;
+  });
+});
+
+test('거래 후기 제출은 평가 전용 X-CSRF-Token을 전달하고 계정 CSRF로 덮어쓰지 않는다', async (context) => {
+  const calls = [];
+  context.mock.method(globalThis, 'fetch', async (path, options) => {
+    calls.push({ path, options });
+    return Response.json({ orderId: 'ord-1', score: 5 });
+  });
+  await submitReview({ orderId: 'ord-1', score: 5, attitude: '친절매너', content: '좋아요' }, 'rating-csrf-123');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].path, '/api/reviews');
+  assert.equal(calls[0].options.headers.get('X-CSRF-Token'), 'rating-csrf-123');
+});
+

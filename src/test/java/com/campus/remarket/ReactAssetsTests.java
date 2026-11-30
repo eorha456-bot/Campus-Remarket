@@ -56,4 +56,15 @@ class ReactAssetsTests {
         assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
         assertTrue(response.body().startsWith("["));
     }
+
+    @Test
+    void rootRedirectsToUnifiedReactAppAndLegacyRoutesStayCompatible() throws Exception {
+        var root = get("/");
+        assertEquals(302, root.statusCode());
+        var location = root.headers().firstValue("Location").orElse("");
+        assertTrue(location.endsWith("/react/index.html#/"), "예상 리다이렉트 경로가 아닙니다: " + location);
+
+        var legacyStudent = get("/sales/selectAll");
+        assertEquals(200, legacyStudent.statusCode());
+    }
 }
