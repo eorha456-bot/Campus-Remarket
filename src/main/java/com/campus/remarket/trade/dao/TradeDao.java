@@ -15,6 +15,7 @@ import java.util.List;
 @Mapper
 public interface TradeDao {
     List<TradeDto> selectAll();
+    List<TradeDto> selectBySchool(@Param("schoolId") Long schoolId);
 
     TradeDto selectOne(@Param("id") String id);
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.remarket.config.SchemaIntegrityDao">
+  <select id="schema" databaseId="mysql" resultType="string">SELECT DATABASE()</select>
+  <select id="schema" databaseId="h2" resultType="string">SELECT CURRENT_SCHEMA</select>
+  <select id="hasColumn" resultType="long">
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema=#{schema} AND LOWER(table_name)=#{table} AND LOWER(column_name)=#{column}
+  </select>
+  <select id="columnMaxLength" resultType="integer">
+    SELECT MAX(character_maximum_length) FROM information_schema.columns
+    WHERE table_schema=#{schema} AND LOWER(table_name)=#{table} AND LOWER(column_name)=#{column}
+  </select>
+  <update id="addMemberCredentialsVersion">
+    ALTER TABLE member ADD COLUMN credentials_version BIGINT NOT NULL DEFAULT 0
+  </update>
+  <update id="widenTradeReviewOrderId" databaseId="mysql">
+    ALTER TABLE trade_reviews MODIFY COLUMN order_id VARCHAR(64) NOT NULL
+  </update>
+  <update id="widenTradeReviewOrderId" databaseId="h2">
+    ALTER TABLE trade_reviews ALTER COLUMN order_id VARCHAR(64) NOT NULL
+  </update>
+</mapper>

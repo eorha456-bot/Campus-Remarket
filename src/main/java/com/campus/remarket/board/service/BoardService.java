@@ -1,6 +1,7 @@
 package com.campus.remarket.board.service;
 
 import com.campus.remarket.campus.service.CampusScope;
+import com.campus.remarket.engagement.dao.EngagementDao;
 
 import com.campus.remarket.board.dao.BoardDao;
 import com.campus.remarket.board.dto.BoardCategory;
@@ -23,10 +24,12 @@ import java.util.List;
 public class BoardService {
     private final BoardDao dao;
     private final CampusScope scope;
+    private final EngagementDao engagement;
 
-    public BoardService(BoardDao dao, CampusScope scope) {
+    public BoardService(BoardDao dao, CampusScope scope, EngagementDao engagement) {
         this.dao = dao;
         this.scope = scope;
+        this.engagement = engagement;
     }
 
     public List<BoardDto> selectAll(Integer categoryId) {
@@ -71,6 +74,8 @@ public class BoardService {
     @Transactional
     public void delete(Long id) {
         selectOne(id);
+        engagement.deletePostCommentReactions(id);
+        engagement.deleteTarget("POST", id);
         dao.delete(id);
     }
 
@@ -100,6 +105,7 @@ public class BoardService {
         if (!memberId.equals(comment.getMemberId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "내가 쓴 댓글만 삭제할 수 있어요.");
         }
+        engagement.deleteTarget("COMMENT", commentId);
         dao.deleteComment(commentId, memberId);
     }
 

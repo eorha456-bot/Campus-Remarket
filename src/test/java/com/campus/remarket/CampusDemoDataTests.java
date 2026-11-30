@@ -82,9 +82,11 @@ class CampusDemoDataTests {
         photos.seed();
         photos.seed();
         assertEquals(identity, db.queryForList("SELECT selno,seller_member_id,oprice,status FROM sales ORDER BY selno"));
-        assertEquals(24, db.queryForObject("SELECT COUNT(*) FROM sales WHERE photo1 LIKE '/preview/images/products/sellers/%'", Integer.class));
+        assertEquals(24, db.queryForObject("SELECT COUNT(*) FROM sales WHERE photo1 LIKE '/preview/images/products/sellers/%.jpg'", Integer.class));
         assertEquals(24, db.queryForObject("SELECT COUNT(DISTINCT name) FROM sales", Integer.class));
         assertEquals(24, db.queryForObject("SELECT COUNT(DISTINCT photo1) FROM sales", Integer.class));
+        assertEquals(200, request(guest, "GET", "/preview/images/products/01-algorithm-books.jpg", null).statusCode());
+        assertEquals(200, request(guest, "GET", "/preview/images/products/sellers/01_INHA/A_20261231/01_ipad_air.jpg", null).statusCode());
         seed.seed();
         assertEquals(24, db.queryForObject("SELECT COUNT(*) FROM sales", Integer.class));
         assertEquals(12, db.queryForObject("SELECT COUNT(*) FROM member WHERE role='STUDENT'", Integer.class));

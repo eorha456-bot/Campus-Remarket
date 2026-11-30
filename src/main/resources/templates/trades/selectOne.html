@@ -6,7 +6,7 @@
 <dt>주문번호</dt><dd th:text="${dto.orderId}"></dd><dt>상품</dt><dd th:text="${dto.saleName}"></dd>
 <dt>약속 가격</dt><dd th:text="${dto.agreedPrice}"></dd><dt>상태</dt><dd th:text="${dto.status}"></dd>
 <dt>장소</dt><dd th:text="${dto.meetingPlace}"></dd><dt>약속 시간</dt><dd th:text="${dto.meetingTime}"></dd></dl>
-<form method="post" action="/trades/cancel" th:if="${dto.status == 'RESERVED'}"><input type="hidden" name="id" th:value="${dto.orderId}"><button>예약 취소</button></form>
+<form method="post" th:action="@{/trades/cancel}" th:if="${dto.status == 'RESERVED'}"><input type="hidden" name="id" th:value="${dto.orderId}"><button>예약 취소</button></form>
 <section id="rating-section" class="box"><h2>거래 상대 매너온도 평가</h2>
 <p th:if="${ratingDemo}">demo-buyer 시연 계정입니다. 실제 로그인 인증은 연결 전입니다.</p>
 <p th:if="${ratingSuccess}" th:text="${ratingSuccess}" role="status"></p>

@@ -1,6 +1,7 @@
 package com.campus.remarket.market.service;
 
 import com.campus.remarket.campus.service.CampusScope;
+import com.campus.remarket.engagement.dao.EngagementDao;
 
 import com.campus.remarket.market.dao.SalesDao;
 import com.campus.remarket.member.dao.StudentDao;
@@ -24,11 +25,13 @@ public class SalesService {
     private final SalesDao dao;
     private final CampusScope scope;
     private final StudentDao students;
+    private final EngagementDao engagement;
 
-    public SalesService(SalesDao dao, StudentDao students, CampusScope scope) {
+    public SalesService(SalesDao dao, StudentDao students, CampusScope scope, EngagementDao engagement) {
         this.dao = dao;
         this.students = students;
         this.scope = scope;
+        this.engagement = engagement;
     }
 
     /**
@@ -36,12 +39,22 @@ public class SalesService {
      */
     public List<SalesDto> selectAll() {
         var viewer = scope.member();
-        var sales = dao.selectAll();
         if (viewer == null || viewer.isAdmin()) {
-            return sales;
+            return dao.selectAll();
         }
-        Long schoolId = scope.id();
-        return sales.stream().filter(sale -> schoolId.equals(sale.getSchoolId())).toList();
+        return dao.selectBySchool(scope.id());
+    }
+
+    public List<SalesDto> selectForSeller(Long sellerMemberId, String legacySeller) {
+        var viewer = scope.member();
+        Long schoolId = (viewer == null || viewer.isAdmin()) ? null : scope.id();
+        return sellerMemberId != null
+                ? dao.selectBySellerMember(sellerMemberId, schoolId)
+                : dao.selectByLegacySeller(legacySeller, schoolId);
+    }
+
+    public long countAll() {
+        return dao.countAll();
     }
 
     public SalesDto selectOne(Long id) {
@@ -60,9 +73,30 @@ public class SalesService {
         if (dto.getBuyprice() != null && dto.getBuyprice() < 0
                 || dto.getWishprice() != null && dto.getWishprice() < 0)
             throw new IllegalArgumentException("구입가·희망 매가는 음수일 수 없습니다.");
+        dto.setPhoto1(validatePhotoUrl(dto.getPhoto1()));
+        dto.setPhoto2(validatePhotoUrl(dto.getPhoto2()));
+        dto.setPhoto3(validatePhotoUrl(dto.getPhoto3()));
         if (dto.getLocation() == null || dto.getLocation().isBlank())
             dto.setLocation(scope.school().getName());
         dto.setIcon("book");
+    }
+
+    private String validatePhotoUrl(String url) {
+        if (url == null || url.isBlank()) return null;
+        String trimmed = url.trim();
+        if (trimmed.length() > 500)
+            throw new IllegalArgumentException("사진 주소는 500자 이하로 입력하세요.");
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            if (c < 0x20 || c == 0x7f)
+                throw new IllegalArgumentException("사진 주소 형식이 올바르지 않습니다.");
+        }
+        boolean safeRelative = trimmed.startsWith("/") && !trimmed.startsWith("//");
+        String lower = trimmed.toLowerCase(java.util.Locale.ROOT);
+        boolean safeHttp = lower.startsWith("https://") || lower.startsWith("http://");
+        if (!safeRelative && !safeHttp)
+            throw new IllegalArgumentException("사진 주소는 / 경로 또는 http(s) 주소만 사용할 수 있습니다.");
+        return trimmed;
     }
 
     private void requireText(String value, String label) {
@@ -114,6 +148,7 @@ public class SalesService {
         dao.lockSale(id);
         selectOne(id);
         if (dao.orderCount(id) > 0) throw new IllegalStateException("거래 기록이 있는 글은 삭제할 수 없습니다.");
+        engagement.deleteTarget("SALE", id);
         dao.delete(id);
     }
 

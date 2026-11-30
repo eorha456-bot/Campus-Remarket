@@ -16,6 +16,8 @@
   <update id="update">UPDATE school SET name=#{name},region=#{region},email_domain=#{emailDomain},address=#{address},latitude=#{latitude},longitude=#{longitude},photo=#{photo},map_image=#{mapImage},campus_code=#{campusCode},version=version+1 WHERE id=#{id} AND version=#{version}</update>
   <delete id="delete">DELETE FROM school WHERE id=#{id} AND version=#{version}</delete>
   <select id="countMembers" resultType="long">SELECT COUNT(*) FROM member WHERE school_id=#{id}</select>
-  <select id="countUsages" resultType="long">SELECT (SELECT COUNT(*) FROM member WHERE school_id=#{id})+(SELECT COUNT(*) FROM sales WHERE school_id=#{id})+(SELECT COUNT(*) FROM board_posts WHERE school_id=#{id})+(SELECT COUNT(*) FROM shops WHERE school_id=#{id})</select>
+  <select id="memberCounts" resultType="com.campus.remarket.member.dao.SchoolDao$MemberCount">SELECT school_id AS schoolId, COUNT(*) AS count FROM member WHERE school_id IS NOT NULL GROUP BY school_id</select>
+  <select id="countUsages" resultType="long">SELECT (SELECT COUNT(*) FROM member WHERE school_id=#{id})+(SELECT COUNT(*) FROM sales WHERE school_id=#{id})+(SELECT COUNT(*) FROM board_posts WHERE school_id=#{id})+(SELECT COUNT(*) FROM shops WHERE school_id=#{id})+(SELECT COUNT(*) FROM student_campus_events WHERE school_id=#{id})</select>
   <update id="updateBoardSchoolName">UPDATE board_posts SET school_name=#{name} WHERE school_id=#{id}</update>
+  <update id="updateBoardCommentSchoolName">UPDATE board_comments SET school_name=#{name} WHERE member_id IN (SELECT id FROM member WHERE school_id=#{id})</update>
 </mapper>

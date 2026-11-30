@@ -48,9 +48,7 @@ public class TradeService {
      * 현재 학교에서 볼 수 있는 거래를 조회한다. 개인별 참여자 필터는 API의 MarketMember가 적용한다.
      */
     public List<TradeDto> selectAll() {
-        return trades.selectAll().stream()
-                .filter(order -> scope.visible(order.getSchoolId()))
-                .toList();
+        return scope.admin() ? trades.selectAll() : trades.selectBySchool(scope.id());
     }
 
     /**
@@ -107,8 +105,12 @@ public class TradeService {
      */
     @Transactional
     public void cancel(String id) {
+        var found = trades.selectOne(id);
+        if (found == null) {
+            throw new IllegalArgumentException("거래가 없습니다.");
+        }
+        sales.lockSale(found.getSelno());
         var order = lockOrder(id);
-        sales.lockSale(order.getSelno());
         if (trades.cancel(id) != 1) {
             throw new IllegalStateException("예약 중인 거래만 취소할 수 있습니다.");
         }
@@ -120,8 +122,12 @@ public class TradeService {
      */
     @Transactional
     public void complete(String id) {
+        var found = trades.selectOne(id);
+        if (found == null) {
+            throw new IllegalArgumentException("거래가 없습니다.");
+        }
+        sales.lockSale(found.getSelno());
         var order = lockOrder(id);
-        sales.lockSale(order.getSelno());
         if (trades.complete(id) != 1) {
             throw new IllegalStateException("진행 중인 거래만 완료할 수 있습니다.");
         }

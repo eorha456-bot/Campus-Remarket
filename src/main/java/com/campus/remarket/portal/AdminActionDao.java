@@ -16,4 +16,5 @@ public interface AdminActionDao {
     List<AdminActionDto> recent();
 
     AdminActionDto latestPublication(Long shopId);
+    int deleteByShop(@org.apache.ibatis.annotations.Param("shopId") Long shopId);
 }

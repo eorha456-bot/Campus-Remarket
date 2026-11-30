@@ -29,7 +29,10 @@ CREATE TABLE IF NOT EXISTS member (
     shop_id BIGINT,
     created_at DATETIME(6) NOT NULL,
     withdrawn BOOLEAN NOT NULL DEFAULT FALSE,
-    CONSTRAINT fk_member_school FOREIGN KEY (school_id) REFERENCES school(id)
+    credentials_version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_member_school FOREIGN KEY (school_id) REFERENCES school(id),
+    CONSTRAINT fk_member_owner FOREIGN KEY (owner_id) REFERENCES member(id),
+    INDEX ix_member_owner (owner_id)
 );
 
 CREATE TABLE IF NOT EXISTS email_verification (
@@ -38,7 +41,8 @@ CREATE TABLE IF NOT EXISTS email_verification (
     code VARCHAR(6) NOT NULL,
     expires_at DATETIME(6) NOT NULL,
     verified BOOLEAN NOT NULL,
-    attempts INT NOT NULL
+    attempts INT NOT NULL,
+    INDEX ix_email_verification_email (email)
 );
 
 -- 로그인/회원가입 공통 규격: 학번 문자열, 365 = 36.5도
@@ -46,13 +50,14 @@ CREATE TABLE IF NOT EXISTS student (
     unisno VARCHAR(50) PRIMARY KEY,
     member_id BIGINT UNIQUE, -- 실제 회원 ID와 연결; 다른 학교의 동일 학번을 자동 합치지 않음
     temp INT NOT NULL DEFAULT 365,
+    CONSTRAINT fk_student_member FOREIGN KEY (member_id) REFERENCES member(id),
     CONSTRAINT ck_student_temp CHECK(temp BETWEEN 0 AND 990)
 );
 
 CREATE TABLE IF NOT EXISTS shops (
     school_id BIGINT,
     version BIGINT NOT NULL DEFAULT 0,
-    shopId INT AUTO_INCREMENT PRIMARY KEY,
+    shopId BIGINT AUTO_INCREMENT PRIMARY KEY,
     owner_member_id BIGINT UNIQUE,
     shopname VARCHAR(50) NOT NULL,
     shopphone VARCHAR(50),
@@ -71,8 +76,12 @@ CREATE TABLE IF NOT EXISTS shops (
     status VARCHAR(20) NOT NULL DEFAULT '영업종료',
     availablespace VARCHAR(50),
     checked BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT fk_shop_school FOREIGN KEY (school_id) REFERENCES school(id),
+    CONSTRAINT fk_shop_owner FOREIGN KEY (owner_member_id) REFERENCES member(id),
     CONSTRAINT ck_shop_coordinates CHECK ((latitude IS NULL AND longitude IS NULL) OR (latitude IS NOT NULL AND longitude IS NOT NULL AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)),
-    CONSTRAINT ck_shop_status CHECK (status IN ('영업중','혼잡','영업종료','휴무'))
+    CONSTRAINT ck_shop_status CHECK (status IN ('영업중','혼잡','영업종료','휴무')),
+    INDEX ix_shops_school (school_id),
+    INDEX ix_shops_busi_kind (busi_kind)
 );
 
 CREATE TABLE IF NOT EXISTS sales (
@@ -96,6 +105,7 @@ CREATE TABLE IF NOT EXISTS sales (
     icon VARCHAR(20) NOT NULL DEFAULT 'book',
     seller_temperature DECIMAL(5,2) NOT NULL DEFAULT 36.50,
     bumped_at TIMESTAMP(6),
+    CONSTRAINT fk_sale_school FOREIGN KEY (school_id) REFERENCES school(id),
     CONSTRAINT fk_sale_seller_member FOREIGN KEY(seller_member_id) REFERENCES student(member_id),
     CONSTRAINT ck_sale_price CHECK (oprice >= 0 AND (buyprice IS NULL OR buyprice >= 0) AND (wishprice IS NULL OR wishprice >= 0)),
     CONSTRAINT ck_sale_discount CHECK (discount BETWEEN 0 AND 99),
@@ -106,6 +116,7 @@ CREATE TABLE IF NOT EXISTS sales (
             AND endtime = TIMESTAMPADD(HOUR, 24, starttime))
     ),
     CONSTRAINT ck_sale_discount_amount CHECK (discount = 0 OR FLOOR(CAST(oprice AS DECIMAL(18,2)) * (100 - discount) / 100) >= 1),
+    INDEX ix_sales_school (school_id),
     INDEX ix_sales_status_regtime (status, regtime),
     INDEX ix_sales_status_bumped (status, bumped_at),
     INDEX ix_sales_seller (seller),
@@ -127,7 +138,11 @@ CREATE TABLE IF NOT EXISTS board_posts (
     title VARCHAR(150) NOT NULL,
     content TEXT NOT NULL,
     regtime TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT fk_post_school FOREIGN KEY (school_id) REFERENCES school(id),
+    CONSTRAINT fk_post_author_member FOREIGN KEY (author_member_id) REFERENCES member(id) ON DELETE SET NULL,
     CONSTRAINT fk_post_category FOREIGN KEY(category_id) REFERENCES board_categories(category_id),
+    INDEX ix_posts_school (school_id),
+    INDEX ix_posts_author_member (author_member_id),
     INDEX ix_posts_category_time (category_id, regtime)
 );
 
@@ -140,7 +155,8 @@ CREATE TABLE IF NOT EXISTS board_comments (
     content VARCHAR(1000) NOT NULL,
     regtime TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     CONSTRAINT fk_comment_post FOREIGN KEY(post_id) REFERENCES board_posts(post_id) ON DELETE CASCADE,
-    INDEX ix_comments_post_time (post_id, comment_id)
+    INDEX ix_comments_post_time (post_id, comment_id),
+    INDEX ix_comments_member (member_id)
 );
 
 -- 기존 화면의 약속 확정 가격을 판매글 가격과 분리해 보존할 테이블입니다.
@@ -158,7 +174,8 @@ CREATE TABLE IF NOT EXISTS trade_orders (
     CONSTRAINT ck_order_status CHECK(status IN ('RESERVED','COMPLETED','거래완료','CANCELED')),
     CONSTRAINT ck_order_coordinates CHECK ((latitude IS NULL AND longitude IS NULL) OR
         (latitude IS NOT NULL AND longitude IS NOT NULL AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)),
-    INDEX ix_orders_sale (selno)
+    INDEX ix_orders_sale (selno),
+    INDEX ix_orders_buyer (buyer)
 );
 
 -- 거래당 각 당사자가 상대방을 한 번 평가합니다.
@@ -190,15 +207,12 @@ SELECT s.school_id,s.selno,s.seller,s.seller_member_id,s.category,s.name,s.opric
          ELSE 2 END AS exposure_priority
 FROM sales s LEFT JOIN student st ON st.unisno=s.seller AND (s.seller_member_id IS NULL OR st.member_id=s.seller_member_id);
 
--- 기존 Product.java / ProductMapper.java의 조회 컬럼을 유지하는 호환 VIEW입니다.
-CREATE OR REPLACE VIEW products AS
-SELECT selno AS id, name AS title, current_price AS price, category, location, icon FROM sale_listing;
 
 
 -- Record only successful owner/manager edits; keep actor snapshots after manager deletion.
 CREATE TABLE IF NOT EXISTS shop_change_logs (
     change_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    shop_id INT NOT NULL,
+    shop_id BIGINT NOT NULL,
     actor_member_id BIGINT NOT NULL,
     actor_name VARCHAR(20) NOT NULL,
     actor_role VARCHAR(20) NOT NULL,
@@ -207,13 +221,13 @@ CREATE TABLE IF NOT EXISTS shop_change_logs (
     before_value VARCHAR(500) NOT NULL,
     after_value VARCHAR(500) NOT NULL,
     changed_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    CONSTRAINT fk_shop_change_shop FOREIGN KEY(shop_id) REFERENCES shops(shopId),
+    CONSTRAINT fk_shop_change_shop FOREIGN KEY(shop_id) REFERENCES shops(shopId) ON DELETE CASCADE,
     INDEX ix_shop_change_time (shop_id,changed_at,change_id)
 );
 
 CREATE TABLE IF NOT EXISTS admin_action_logs (
     action_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    shop_id INT NOT NULL,
+    shop_id BIGINT NOT NULL,
     shop_name VARCHAR(50) NOT NULL,
     actor_member_id BIGINT NOT NULL,
     actor_name VARCHAR(20) NOT NULL,
@@ -222,7 +236,8 @@ CREATE TABLE IF NOT EXISTS admin_action_logs (
     after_value VARCHAR(100) NOT NULL,
     note VARCHAR(300) NOT NULL,
     created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    CONSTRAINT fk_admin_action_shop FOREIGN KEY(shop_id) REFERENCES shops(shopId),
+    CONSTRAINT fk_admin_action_shop FOREIGN KEY(shop_id) REFERENCES shops(shopId) ON DELETE CASCADE,
+    CONSTRAINT fk_admin_action_actor FOREIGN KEY(actor_member_id) REFERENCES member(id),
     INDEX ix_admin_action_time (created_at,action_id)
 );
 
@@ -237,6 +252,8 @@ CREATE TABLE IF NOT EXISTS seller_notifications (
  created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
  read_at TIMESTAMP(6),
  CONSTRAINT fk_notification_order FOREIGN KEY(order_id) REFERENCES trade_orders(order_id),
+ CONSTRAINT fk_notification_seller FOREIGN KEY(seller_member_id) REFERENCES member(id),
+ CONSTRAINT fk_notification_sale FOREIGN KEY(sale_id) REFERENCES sales(selno),
  CONSTRAINT uq_notification_order_recipient UNIQUE(order_id,seller_member_id),
     INDEX ix_notification_seller (seller_member_id,created_at)
 );
@@ -257,13 +274,14 @@ CREATE TABLE IF NOT EXISTS notification_settings (
  email VARCHAR(100),phone VARCHAR(20),
  sms_enabled BOOLEAN NOT NULL DEFAULT TRUE,
  email_enabled BOOLEAN NOT NULL DEFAULT TRUE,
- kakao_enabled BOOLEAN NOT NULL DEFAULT TRUE
+ kakao_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ CONSTRAINT fk_notification_settings_member FOREIGN KEY(member_id) REFERENCES member(id) ON DELETE CASCADE
 );
 
 -- Teammate five-score manner review table. Existing student/member tables stay unchanged.
 CREATE TABLE IF NOT EXISTS trade_reviews (
-                                             review_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                                             order_id VARCHAR(50) NOT NULL,
+    review_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id VARCHAR(64) NOT NULL,
     reviewer_id VARCHAR(50) NOT NULL,
     target_id VARCHAR(50) NOT NULL,
     score INT NOT NULL,
@@ -271,8 +289,14 @@ CREATE TABLE IF NOT EXISTS trade_reviews (
     content VARCHAR(500),
     temperature_delta INT NOT NULL,
     created_at TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6),
-    CONSTRAINT uk_trade_review UNIQUE (order_id, reviewer_id)
-    );
+    CONSTRAINT fk_trade_review_order FOREIGN KEY (order_id) REFERENCES trade_orders(order_id),
+    CONSTRAINT fk_trade_review_reviewer FOREIGN KEY (reviewer_id) REFERENCES student(unisno),
+    CONSTRAINT fk_trade_review_target FOREIGN KEY (target_id) REFERENCES student(unisno),
+    CONSTRAINT ck_trade_review_score CHECK (score BETWEEN 1 AND 5),
+    CONSTRAINT ck_trade_review_self CHECK (reviewer_id <> target_id),
+    CONSTRAINT uk_trade_review UNIQUE (order_id, reviewer_id),
+    INDEX ix_trade_review_target (target_id)
+);
 
 -- Likes and private bookmarks
 -- Additive migration for existing H2/MySQL databases. Keep existing content intact.
@@ -283,6 +307,7 @@ CREATE TABLE IF NOT EXISTS content_reactions (
     kind VARCHAR(10) NOT NULL,
     created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY(member_id,target_type,target_id,kind),
+    CONSTRAINT fk_reaction_member FOREIGN KEY(member_id) REFERENCES member(id) ON DELETE CASCADE,
     CONSTRAINT ck_reaction_type CHECK(target_type IN ('SALE','POST','SHOP','COMMENT')),
     CONSTRAINT ck_reaction_kind CHECK(kind IN ('LIKE','BOOKMARK')),
     INDEX ix_reaction_target (target_type,target_id,kind)
@@ -300,6 +325,8 @@ CREATE TABLE IF NOT EXISTS reservation_requests (
     request_payload TEXT NOT NULL,
     order_id VARCHAR(64) NOT NULL UNIQUE,
     response_json TEXT NOT NULL,
-    PRIMARY KEY (buyer_member_id, request_key)
+    PRIMARY KEY (buyer_member_id, request_key),
+    CONSTRAINT fk_reservation_buyer FOREIGN KEY (buyer_member_id) REFERENCES member(id),
+    CONSTRAINT fk_reservation_order FOREIGN KEY (order_id) REFERENCES trade_orders(order_id)
 );
 CREATE TABLE IF NOT EXISTS business_categories(category_id BIGINT AUTO_INCREMENT PRIMARY KEY,name VARCHAR(50) NOT NULL UNIQUE,version BIGINT NOT NULL DEFAULT 0);

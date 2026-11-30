@@ -6,11 +6,18 @@
   <update id="disableContacts">UPDATE notification_settings SET email=NULL,phone=NULL,sms_enabled=FALSE,email_enabled=FALSE,kakao_enabled=FALSE WHERE member_id=#{memberId}</update>
   <update id="disableDeliveries">UPDATE notification_deliveries SET status='DISABLED' WHERE status='PENDING' AND notification_id IN (SELECT notification_id FROM seller_notifications WHERE seller_member_id=#{memberId})</update>
   <select id="completedSales" resultType="long">SELECT COUNT(*) FROM trade_orders o JOIN sales s ON s.selno=o.selno WHERE s.seller=#{key} AND o.status IN ('COMPLETED','거래완료')</select>
-  <select id="scoreReviews" resultType="com.campus.remarket.member.service.MemberProfileService$Review">
-    SELECT score,'SCORE' AS feedback,CASE WHEN score &gt;=4 THEN 'GOOD' WHEN score &lt;=2 THEN 'BAD' ELSE 'NEUTRAL' END AS sentiment,
-      temperature_delta AS delta,attitude,content,created_at FROM trade_reviews WHERE target_id=#{key}
-  </select>
-  <select id="mannerReviews" resultType="com.campus.remarket.member.service.MemberProfileService$Review">
-    SELECT NULL AS score,feedback,feedback AS sentiment,delta,NULL AS attitude,NULL AS content,created_at FROM manner_ratings WHERE recipient_unisno=#{key}
+  <select id="allReviews" resultType="com.campus.remarket.member.service.MemberProfileService$Review">
+    SELECT score, feedback, sentiment, delta, attitude, content, created_at
+    FROM (
+      SELECT score, 'SCORE' AS feedback,
+        CASE WHEN score &gt;= 4 THEN 'GOOD' WHEN score &lt;= 2 THEN 'BAD' ELSE 'NEUTRAL' END AS sentiment,
+        temperature_delta AS delta, attitude, content, created_at
+      FROM trade_reviews WHERE target_id = #{key}
+      UNION ALL
+      SELECT NULL AS score, feedback, feedback AS sentiment,
+        delta, NULL AS attitude, NULL AS content, created_at
+      FROM manner_ratings WHERE recipient_unisno = #{key}
+    ) r
+    ORDER BY CASE WHEN created_at IS NULL THEN 1 ELSE 0 END, created_at DESC
   </select>
 </mapper>

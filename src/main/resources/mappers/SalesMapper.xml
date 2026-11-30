@@ -30,13 +30,30 @@
         <result property="exposurePriority" column="exposure_priority"/>
     </resultMap>
     <sql id="listing">SELECT l.*,m.name AS seller_name,sc.name AS seller_school_name FROM sale_listing l LEFT JOIN member m ON m.id=l.seller_member_id LEFT JOIN school sc ON sc.id=m.school_id</sql>
-    <select id="selectAll" resultMap="dto">
-        <include refid="listing"/> ORDER BY exposure_priority,
+    <sql id="orderListing">
+        ORDER BY exposure_priority,
             CASE WHEN exposure_priority=0 THEN regtime END DESC,
             CASE WHEN exposure_priority=1 THEN bumped_at END DESC,
             CASE WHEN exposure_priority=2 THEN seller_temperature END DESC,
             regtime DESC, selno DESC
+    </sql>
+    <select id="selectAll" resultMap="dto">
+        <include refid="listing"/> <include refid="orderListing"/>
     </select>
+    <select id="selectBySchool" resultMap="dto">
+        <include refid="listing"/> WHERE l.school_id=#{schoolId} <include refid="orderListing"/>
+    </select>
+    <select id="selectBySellerMember" resultMap="dto">
+        <include refid="listing"/> WHERE l.seller_member_id=#{sellerMemberId}
+        <if test="schoolId != null"> AND l.school_id=#{schoolId}</if>
+        <include refid="orderListing"/>
+    </select>
+    <select id="selectByLegacySeller" resultMap="dto">
+        <include refid="listing"/> WHERE l.seller_member_id IS NULL AND l.seller=#{seller}
+        <if test="schoolId != null"> AND l.school_id=#{schoolId}</if>
+        <include refid="orderListing"/>
+    </select>
+    <select id="countAll" resultType="long">SELECT COUNT(*) FROM sales</select>
     <select id="selectOne" resultMap="dto"><include refid="listing"/> WHERE l.selno=#{id}</select>
     <insert id="insert" parameterType="SalesDto" useGeneratedKeys="true" keyProperty="selno">
         INSERT INTO sales (school_id,seller,seller_member_id,category,name,oprice,buyprice,wishprice,detail,location,photo1,photo2,photo3,icon) VALUES (#{schoolId},#{seller},#{sellerMemberId},#{category},#{name},#{oprice},#{buyprice},#{wishprice},#{detail},#{location},#{photo1},#{photo2},#{photo3},#{icon})

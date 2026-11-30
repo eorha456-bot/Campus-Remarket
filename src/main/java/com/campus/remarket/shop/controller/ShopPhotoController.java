@@ -33,6 +33,9 @@ public class ShopPhotoController {
         MediaType type =
                 MediaTypeFactory.getMediaType(r) // 확장자로 image/jpeg 등 판단
                         .orElse(MediaType.APPLICATION_OCTET_STREAM);
-        return ResponseEntity.ok().contentType(type).body(r);
+        return ResponseEntity.ok()
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(type)
+                .body(r);
     }
 }

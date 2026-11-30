@@ -28,6 +28,10 @@ public interface EngagementDao {
 
     int delete(@Param("memberId") long memberId, @Param("target") Target target);
 
+    int deleteTarget(@Param("type") String type, @Param("id") long id);
+
+    int deletePostCommentReactions(@Param("postId") long postId);
+
     int copyBookmarks();
 
     int deleteBookmarks();

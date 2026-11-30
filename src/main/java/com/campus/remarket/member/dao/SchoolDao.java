@@ -34,11 +34,18 @@ public interface SchoolDao {
 
     int delete(School school);
 
+    record MemberCount(Long schoolId, long count) {
+    }
+
     long countMembers(@Param("id") Long id);
+
+    List<MemberCount> memberCounts();
 
     long countUsages(@Param("id") Long id);
 
     int updateBoardSchoolName(School school);
+
+    int updateBoardCommentSchoolName(School school);
 
     default School save(School school) {
         if (school.getId() == null) insert(school);

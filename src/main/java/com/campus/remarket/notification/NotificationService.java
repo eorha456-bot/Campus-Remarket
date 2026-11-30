@@ -78,7 +78,15 @@ public class NotificationService {
     }
 
     public List<Map<String, Object>> list(long memberId) {
-        return dao.notices(memberId).stream().map(notice -> {
+        var notices = dao.notices(memberId);
+        if (notices.isEmpty()) return List.of();
+        var ids = notices.stream().map(NotificationDao.Notice::id).toList();
+        var grouped = new HashMap<String, List<NotificationDao.Delivery>>();
+        for (var row : dao.deliveriesForNotices(ids)) {
+            grouped.computeIfAbsent(row.notificationId(), k -> new ArrayList<>())
+                    .add(new NotificationDao.Delivery(row.channel(), row.status()));
+        }
+        return notices.stream().map(notice -> {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", notice.id());
             item.put("saleId", notice.saleId());
@@ -86,7 +94,7 @@ public class NotificationService {
             item.put("message", notice.message());
             item.put("createdAt", notice.createdAt());
             item.put("readAt", notice.readAt());
-            item.put("deliveries", dao.deliveries(notice.id()));
+            item.put("deliveries", grouped.getOrDefault(notice.id(), List.of()));
             return item;
         }).toList();
     }

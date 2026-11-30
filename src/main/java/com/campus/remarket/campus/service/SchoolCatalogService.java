@@ -58,6 +58,10 @@ public class SchoolCatalogService {
     }
 
     public View view(School s) {
+        return view(s, schools.countMembers(s.getId()));
+    }
+
+    private View view(School s, long memberCount) {
         return new View(
                 s.getId(),
                 s.getName(),
@@ -70,11 +74,17 @@ public class SchoolCatalogService {
                 s.getMapImage(),
                 s.getCampusCode(),
                 s.getVersion(),
-                schools.countMembers(s.getId()));
+                memberCount);
     }
 
     public List<View> list() {
-        return schools.findAllByOrderByNameAsc().stream().map(this::view).toList();
+        var counts = new HashMap<Long, Long>();
+        for (var row : schools.memberCounts()) {
+            counts.put(row.schoolId(), row.count());
+        }
+        return schools.findAllByOrderByNameAsc().stream()
+                .map(s -> view(s, counts.getOrDefault(s.getId(), 0L)))
+                .toList();
     }
 
     private String text(String s, int max, boolean required) {
@@ -132,6 +142,7 @@ public class SchoolCatalogService {
         school.update(name, region, domain, address, in.latitude(), in.longitude(), photo, map);
         school = schools.save(school);
         schools.updateBoardSchoolName(school);
+        schools.updateBoardCommentSchoolName(school);
         return view(school);
     }
 

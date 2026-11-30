@@ -2,7 +2,6 @@ package com.campus.remarket.config;
 
 
 import com.campus.remarket.auth.CampusPrincipal;
-import com.campus.remarket.member.service.AccountService;
 
 import com.campus.remarket.member.dao.MemberDao;
 import com.campus.remarket.member.util.LoginSession;
@@ -20,8 +19,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -51,15 +53,39 @@ public class LoginSecurityConfig {
             HttpSessionCsrfTokenRepository csrf,
             HttpSessionSecurityContextRepository contexts)
             throws Exception {
-        RequestMatcher accountMutation =
-                request ->
-                        !List.of("GET", "HEAD", "OPTIONS", "TRACE").contains(request.getMethod())
-                                && (request.getServletPath().startsWith("/api/members/")
-                                || request.getServletPath().startsWith("/api/account/"));
+        RequestMatcher allMutations =
+                request -> {
+                    if (List.of("GET", "HEAD", "OPTIONS", "TRACE").contains(request.getMethod())) {
+                        return false;
+                    }
+                    String path = request.getServletPath();
+                    if (path.startsWith("/api/members/") || path.startsWith("/api/account/")) {
+                        return true;
+                    }
+                    var session = request.getSession(false);
+                    return session != null && LoginSession.memberId(session) != null;
+                };
+        var unifiedCsrf =
+                new CsrfTokenRequestAttributeHandler() {
+                    @Override
+                    public String resolveCsrfTokenValue(
+                            HttpServletRequest request, CsrfToken csrfToken) {
+                        String value = request.getHeader(csrfToken.getHeaderName());
+                        if (StringUtils.hasText(value)) return value;
+                        value = request.getHeader("X-CSRF-Token");
+                        if (StringUtils.hasText(value)) return value;
+                        value = super.resolveCsrfTokenValue(request, csrfToken);
+                        if (StringUtils.hasText(value)) return value;
+                        value = request.getParameter("csrfToken");
+                        if (StringUtils.hasText(value)) return value;
+                        return request.getParameter("csrf");
+                    }
+                };
         http.csrf(
                         config ->
                                 config.csrfTokenRepository(csrf)
-                                        .requireCsrfProtectionMatcher(accountMutation))
+                                        .csrfTokenRequestHandler(unifiedCsrf)
+                                        .requireCsrfProtectionMatcher(allMutations))
                 .securityContext(
                         config ->
                                 config.securityContextRepository(contexts)
@@ -95,7 +121,7 @@ public class LoginSecurityConfig {
                                                                         + " 주세요.")))
                 .headers(config -> config.frameOptions(frame -> frame.sameOrigin()))
                 .addFilterBefore(
-                        new MemberSessionAuthentication(members),
+                        new MemberSessionAuthentication(members, contexts),
                         AnonymousAuthenticationFilter.class);
         return http.build();
     }
@@ -113,9 +139,12 @@ public class LoginSecurityConfig {
      */
     private static final class MemberSessionAuthentication extends OncePerRequestFilter {
         private final MemberDao members;
+        private final HttpSessionSecurityContextRepository contexts;
 
-        MemberSessionAuthentication(MemberDao members) {
+        MemberSessionAuthentication(
+                MemberDao members, HttpSessionSecurityContextRepository contexts) {
             this.members = members;
+            this.contexts = contexts;
         }
 
         @Override
@@ -141,7 +170,7 @@ public class LoginSecurityConfig {
                 if (member == null
                         || member.isWithdrawn()
                         || !member.getAccountKey().equals(principal.getUsername())
-                        || credentialsRevoked(session, id)) {
+                        || credentialsRevoked(session, member)) {
                     SecurityContextHolder.clearContext();
                     session.invalidate();
                 } else if (authentication.getAuthorities().stream()
@@ -153,17 +182,20 @@ public class LoginSecurityConfig {
                             UsernamePasswordAuthenticationToken.authenticated(
                                     current, null, current.getAuthorities()));
                     SecurityContextHolder.setContext(context);
+                    contexts.saveContext(context, request, response);
                 }
             }
             chain.doFilter(request, response);
         }
 
         private static boolean credentialsRevoked(
-                jakarta.servlet.http.HttpSession session, Long memberId) {
-            long revoked = AccountService.REVOKED.getOrDefault(memberId, 0L);
-            return revoked > 0
-                    && (!(session.getAttribute("credentialStart") instanceof Long start)
-                    || start < revoked);
+                jakarta.servlet.http.HttpSession session,
+                com.campus.remarket.member.model.Member member) {
+            long current = member.getCredentialsVersion();
+            if (session.getAttribute("credentialVersion") instanceof Long version) {
+                return version.longValue() != current;
+            }
+            return current > 0;
         }
     }
 }

@@ -14,6 +14,8 @@
   <select id="reactions" resultType="long">SELECT COUNT(*) FROM content_reactions WHERE member_id=#{memberId} AND target_type=#{target.type} AND target_id=#{target.id} AND kind='LIKE'</select>
   <insert id="insert">INSERT INTO content_reactions(member_id,target_type,target_id,kind) VALUES(#{memberId},#{target.type},#{target.id},'LIKE')</insert>
   <delete id="delete">DELETE FROM content_reactions WHERE member_id=#{memberId} AND target_type=#{target.type} AND target_id=#{target.id} AND kind='LIKE'</delete>
+  <delete id="deleteTarget">DELETE FROM content_reactions WHERE target_type=#{type} AND target_id=#{id}</delete>
+  <delete id="deletePostCommentReactions">DELETE FROM content_reactions WHERE target_type='COMMENT' AND target_id IN (SELECT comment_id FROM board_comments WHERE post_id=#{postId})</delete>
   <insert id="copyBookmarks">INSERT INTO content_reactions(member_id,target_type,target_id,kind,created_at) SELECT b.member_id,b.target_type,b.target_id,'LIKE',b.created_at FROM content_reactions b WHERE b.kind='BOOKMARK' AND NOT EXISTS (SELECT 1 FROM content_reactions l WHERE l.member_id=b.member_id AND l.target_type=b.target_type AND l.target_id=b.target_id AND l.kind='LIKE')</insert>
   <delete id="deleteBookmarks">DELETE FROM content_reactions WHERE kind='BOOKMARK'</delete>
   <sql id="savedFilter">FROM content_reactions r JOIN engagement_targets t ON r.target_type=t.target_type AND r.target_id=t.target_id WHERE r.member_id=#{memberId} AND r.kind='LIKE'<if test="!admin"> AND t.school_id=#{schoolId}</if><if test="type != 'ALL'"> AND r.target_type=#{type}</if></sql>

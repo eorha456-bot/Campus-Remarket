@@ -167,13 +167,10 @@ public class MemberProfileService {
                         received.isEmpty() ? null : good * 100.0 / received.size(),
                         feedback);
         var listings =
-                sales.selectAll().stream()
-                        .filter(
-                                s ->
-                                        member == null
-                                                ? s.getSellerMemberId() == null
-                                                && origin.getSeller().equals(s.getSeller())
-                                                : member.getId().equals(s.getSellerMemberId()))
+                sales.selectForSeller(
+                                member == null ? null : member.getId(),
+                                origin == null ? null : origin.getSeller())
+                        .stream()
                         .map(
                                 s ->
                                         new Listing(
@@ -203,12 +200,6 @@ public class MemberProfileService {
     }
 
     private List<Review> reviews(String key) {
-        var reviews = new ArrayList<Review>();
-        reviews.addAll(content.scoreReviews(key));
-        reviews.addAll(content.mannerReviews(key));
-        reviews.sort(
-                Comparator.comparing(
-                        Review::createdAt, Comparator.nullsLast(Comparator.reverseOrder())));
-        return reviews;
+        return content.allReviews(key);
     }
 }

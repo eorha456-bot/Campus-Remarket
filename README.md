@@ -2,11 +2,15 @@
 
 학생 중고거래, 학교생활, 사장·매니저 센터, 관리자 화면을 하나의 Spring Boot 앱에서 제공합니다. IntelliJ에서는 `build.gradle`과 `src`가 있는 이 폴더를 열고 Gradle JVM을 JDK 25로 선택하세요. 실행 클래스는 `com.campus.remarket.CampusApplication`입니다.
 
-공유용 ZIP과 Git에는 소스, 화면 사진, Gradle 래퍼, 테스트 및 설정 예시를 포함합니다. Git 이력, 빌드 결과, 개발 도구 캐시, PC별 비밀번호, MySQL 데이터 폴더와 백업은 포함하지 않습니다. 기존 PC의 실제 DB와 업로드 파일은 원본 프로젝트 폴더에 보존해야 합니다. 다른 PC에서는 MySQL 연결 정보를 설정하거나, JDK 25 설치 후 `시연하기.cmd`를 실행해 테스트용 H2와 예시 데이터로 화면을 확인하세요. 처음 실행할 때 Gradle과 라이브러리를 내려받으므로 인터넷 연결이 필요합니다. 시연 데이터는 서버 종료 시 사라지며 기존 MySQL 자료를 불러오는 방식은 아닙니다.
-
 코드는 `com.campus.remarket` 아래에서 회원·상품·거래·후기·게시판·학교·가게 등 기능별로 분류하며, 운영 DB 접근은 모두 MyBatis DAO와 Mapper XML로 통일했습니다. [패키지 구조](docs/패키지-구조.md)와 [Java 파일별 역할](docs/파일별-역할.md)에서 수정할 위치를 찾을 수 있습니다.
 
 별도 MySQL 연결 전 로컬 시연은 `.\gradlew.bat demo`로 실행합니다. 학생 화면은 http://127.0.0.1:8091/sales/selectAll 입니다. [실행 방법·시연 계정·외부 MySQL 설정](docs/실행과-시연.md)을 참고하세요. 일반 실행은 MySQL을 계속 사용합니다.
+
+## 2차 React 화면과 REST API
+
+`frontend/`에 React 화면을 추가했습니다. 상품 화면과 학교 행사 화면은 기존 Spring Boot REST API를 호출하며, 로그인 세션과 MyBatis·MySQL을 공유합니다. 수업 자료 `13students`처럼 화면 컴포넌트와 API 요청 코드를 나누었습니다.
+
+JDK 25와 Node.js 24(npm 포함)를 준비한 뒤 `.\gradlew.bat demo`로 실행하면 React도 함께 빌드됩니다. 주소는 http://127.0.0.1:8091/react/index.html#/ 입니다. 일반 MySQL 실행에서는 http://localhost:8080/react/index.html#/ 을 사용합니다. [React 실행·코드 흐름](docs/React-실행.md)에 개발 서버 실행과 주요 파일을 정리했습니다.
 
 별도 서버의 DB·계정·네트워크 준비와 IntelliJ 설정 순서는 [MySQL 연결 절차](docs/MySQL-연결.md)에 정리했습니다. 실제 외부 서버 작업은 대상과 적용 범위를 확인하고 동의받은 뒤 진행합니다.
 

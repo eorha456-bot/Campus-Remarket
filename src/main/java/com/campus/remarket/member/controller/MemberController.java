@@ -142,7 +142,6 @@ public class MemberController {
             @RequestBody LoginDto req,
             HttpServletRequest request,
             jakarta.servlet.http.HttpServletResponse response) {
-        long credentialStart = System.nanoTime();
         attempts.check(request.getRemoteAddr(), req.schoolId(), req.loginId());
         MemberService.AuthenticatedMember result;
         try {
@@ -162,11 +161,9 @@ public class MemberController {
                 result.authentication(), request, response); // 로그인 순간 세션 번호를 바꿔 "세션 고정 공격"을 막음
         csrf.saveToken(null, request, response);
         session.removeAttribute("loginStudent");
-        session.removeAttribute("mannerCsrf");
-        session.removeAttribute("staffCsrf");
         if (m.isStudent()) session.setAttribute("loginUnisno", service.actorKey(m));
         else session.removeAttribute("loginUnisno");
-        session.setAttribute("credentialStart", credentialStart);
+        session.setAttribute("credentialVersion", m.getCredentialsVersion());
         session.setAttribute(LoginSession.KEY, m.getId()); // 세션에는 회원 번호만 저장 (객체 통째로 X)
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(result.authentication());
@@ -218,6 +215,7 @@ public class MemberController {
     Map<String, String> withdraw(@RequestBody WithdrawDto form, HttpSession session) {
         Long id = LoginSession.requireMemberId(session);
         service.withdraw(id, form.password()); // 비밀번호 확인 후 탈퇴 처리
+        SecurityContextHolder.clearContext();
         session.invalidate(); // 바로 로그아웃
         return Map.of("message", "탈퇴했어요. 그동안 이용해 주셔서 고마워요.");
     }

@@ -6,7 +6,10 @@
     <association property="school" resultMap="com.campus.remarket.member.dao.SchoolDao.school" columnPrefix="school_" notNullColumn="id"/>
   </resultMap>
   <sql id="selectMember">
-    SELECT m.*, s.id school_id, s.name school_name, s.region school_region,
+    SELECT m.id, m.login_id, m.account_key, m.password, m.name, m.email, m.phone, m.role,
+      m.student_status, m.business_no, m.owner_id, m.shop_id, m.created_at, m.withdrawn,
+      m.credentials_version,
+      s.id school_id, s.name school_name, s.region school_region,
       s.email_domain school_email_domain, s.address school_address, s.latitude school_latitude,
       s.longitude school_longitude, s.photo school_photo, s.map_image school_map_image,
       s.campus_code school_campus_code, s.version school_version
@@ -24,12 +27,13 @@
   <select id="countByOwnerId" resultType="long">SELECT COUNT(*) FROM member WHERE owner_id=#{ownerId}</select>
   <select id="findAllByOrderByIdDesc" resultMap="member"><include refid="selectMember"/> ORDER BY m.id DESC</select>
   <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-    INSERT INTO member(login_id,account_key,password,name,email,phone,role,student_status,school_id,business_no,owner_id,shop_id,created_at,withdrawn)
-    VALUES(#{loginId},#{accountKey},#{password},#{name},#{email},#{phone},#{role},#{studentStatus},#{school.id},#{businessNo},#{ownerId},#{shopId},#{createdAt},#{withdrawn})
+    INSERT INTO member(login_id,account_key,password,name,email,phone,role,student_status,school_id,business_no,owner_id,shop_id,created_at,withdrawn,credentials_version)
+    VALUES(#{loginId},#{accountKey},#{password},#{name},#{email},#{phone},#{role},#{studentStatus},#{school.id},#{businessNo},#{ownerId},#{shopId},#{createdAt},#{withdrawn},#{credentialsVersion})
   </insert>
   <update id="update">
     UPDATE member SET login_id=#{loginId},account_key=#{accountKey},password=#{password},name=#{name},email=#{email},phone=#{phone},role=#{role},
-      student_status=#{studentStatus},school_id=#{school.id},business_no=#{businessNo},owner_id=#{ownerId},shop_id=#{shopId},withdrawn=#{withdrawn} WHERE id=#{id}
+      student_status=#{studentStatus},school_id=#{school.id},business_no=#{businessNo},owner_id=#{ownerId},shop_id=#{shopId},withdrawn=#{withdrawn},
+      credentials_version=#{credentialsVersion} WHERE id=#{id}
   </update>
   <delete id="delete">DELETE FROM member WHERE id=#{id}</delete>
 </mapper>

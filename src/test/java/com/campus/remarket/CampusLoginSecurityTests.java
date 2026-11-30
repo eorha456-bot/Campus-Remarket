@@ -180,19 +180,15 @@ class CampusLoginSecurityTests {
     @Test
     void passwordChangeRevokesOtherBrowserAndOldPassword() throws Exception {
         Member m = members.save(Member.admin("revoke-probe", passwords.encode("Before123!"), "운영자", null));
-        try {
-            var a = new Browser();
-            var b = new Browser();
-            a.login(m.getLoginId(), null, "Before123!", "ADMIN", 200);
-            b.login(m.getLoginId(), null, "Before123!", "ADMIN", 200);
-            assertNotEquals(a.sessionId(), b.sessionId());
-            a.request("/api/account/password", Map.of("oldPassword", "Before123!", "password", "After456!"), 200);
-            b.request("/api/admin/dashboard", null, 401);
-            a.login(m.getLoginId(), null, "Before123!", "ADMIN", 401);
-            a.login(m.getLoginId(), null, "After456!", "ADMIN", 200);
-            a.assertPrincipal(m.getAccountKey(), "ADMIN");
-        } finally {
-            AccountService.REVOKED.remove(m.getId());
-        }
+        var a = new Browser();
+        var b = new Browser();
+        a.login(m.getLoginId(), null, "Before123!", "ADMIN", 200);
+        b.login(m.getLoginId(), null, "Before123!", "ADMIN", 200);
+        assertNotEquals(a.sessionId(), b.sessionId());
+        a.request("/api/account/password", Map.of("oldPassword", "Before123!", "password", "After456!"), 200);
+        b.request("/api/admin/dashboard", null, 401);
+        a.login(m.getLoginId(), null, "Before123!", "ADMIN", 401);
+        a.login(m.getLoginId(), null, "After456!", "ADMIN", 200);
+        a.assertPrincipal(m.getAccountKey(), "ADMIN");
     }
 }

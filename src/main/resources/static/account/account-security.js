@@ -7,11 +7,10 @@
     const request = new Request(input, options);
     const url = new URL(request.url);
     const mutation = !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(request.method);
-    if (
-      url.origin !== location.origin ||
-      !mutation ||
-      !/^\/api\/(members|account)\//.test(url.pathname)
-    )
+    const isAccount = /^\/api\/(members|account)\//.test(url.pathname);
+    if (url.origin !== location.origin || !mutation || !/^\/api\//.test(url.pathname))
+      return originalFetch(request);
+    if (!isAccount && (request.headers.has('X-CSRF-Token') || request.headers.has('X-Account-CSRF')))
       return originalFetch(request);
     // Retrieve afresh: signing in/out rotates the session and invalidates the previous token.
     const response = await originalFetch('/api/security/csrf', {

@@ -34,18 +34,23 @@ function art(index) {
 }
 
 const sampleProductPhotos = {
-  '자료구조 & 알고리즘 전공서적': '/preview/images/products/01-algorithm-books.png',
-  '조리 실습복 세트 · M 사이즈': '/preview/images/products/02-chef-uniform-m.png',
-  '실내건축산업기사 제도도구 세트': '/preview/images/products/03-drafting-kit.png',
-  'LG 그램 14인치 · 충전기 포함': '/preview/images/products/04-lg-gram-laptop.png',
-  '건축설계 기초 전공책 2권': '/preview/images/products/sellers/01_INHA/A_20261231/04_architecture_books.png',
-  '한식조리 실습용 조리복 · L': '/preview/images/products/sellers/01_INHA/A_20261231/03_chef_uniform_L.png',
-  '스테들러 제도용 샤프 & 삼각자': '/preview/images/products/sellers/01_INHA/A_20261231/02_drafting_pencils_rulers.png',
-  '아이패드 에어 · 필기용 추천': '/preview/images/products/sellers/01_INHA/A_20261231/01_ipad_air.png',
+  '자료구조 & 알고리즘 전공서적': '/preview/images/products/01-algorithm-books.jpg',
+  '조리 실습복 세트 · M 사이즈': '/preview/images/products/02-chef-uniform-m.jpg',
+  '실내건축산업기사 제도도구 세트': '/preview/images/products/03-drafting-kit.jpg',
+  'LG 그램 14인치 · 충전기 포함': '/preview/images/products/04-lg-gram-laptop.jpg',
+  '건축설계 기초 전공책 2권': '/preview/images/products/sellers/01_INHA/A_20261231/04_architecture_books.jpg',
+  '한식조리 실습용 조리복 · L': '/preview/images/products/sellers/01_INHA/A_20261231/03_chef_uniform_L.jpg',
+  '스테들러 제도용 샤프 & 삼각자': '/preview/images/products/sellers/01_INHA/A_20261231/02_drafting_pencils_rulers.jpg',
+  '아이패드 에어 · 필기용 추천': '/preview/images/products/sellers/01_INHA/A_20261231/01_ipad_air.jpg',
 };
+function safePhotoUrl(url) {
+  if (typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  return /^\/(?!\/)/.test(trimmed) || /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
 function renderProductPhoto(container, p) {
   const index = Math.max(0, categories.indexOf(p.category)),
-    src = p.photo1 || sampleProductPhotos[p.title || p.name];
+    src = safePhotoUrl(p.photo1) || sampleProductPhotos[p.title || p.name];
   if (!src) {
     container.innerHTML = art(index);
     return;

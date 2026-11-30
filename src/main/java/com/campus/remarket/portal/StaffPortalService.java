@@ -244,6 +244,8 @@ public class StaffPortalService {
         } catch (DuplicateKeyException e) {
             throw error(HttpStatus.CONFLICT, "이미 등록한 가게가 있습니다.");
         }
+        me.linkShop(shop.getShopId());
+        members.save(me);
         return view(shops.selectOne(shop.getShopId()));
     }
 
@@ -333,7 +335,6 @@ public class StaffPortalService {
         var me = access.admin();
         var allMembers = members.findAllByOrderByIdDesc();
         var allShops = shops.selectAll();
-        var allSales = sales.selectAll();
         var allTrades = trades.selectAll();
         var allRatings = ratingRows();
         var counts = new LinkedHashMap<String, Object>();
@@ -343,26 +344,21 @@ public class StaffPortalService {
         counts.put(
                 "pendingShops",
                 allShops.stream().filter(s -> !Boolean.TRUE.equals(s.getChecked())).count());
-        counts.put("sales", allSales.size());
+        counts.put("sales", sales.countAll());
         counts.put("trades", allTrades.size());
         counts.put("completed", allTrades.stream().filter(t -> t.isCompleted()).count());
         counts.put("ratings", allRatings.size());
+        var tradesByDay = new HashMap<LocalDate, Long>();
+        for (var trade : allTrades) {
+            if (trade.getCreatedAt() != null) {
+                tradesByDay.merge(trade.getCreatedAt().toLocalDate(), 1L, Long::sum);
+            }
+        }
         var days = new ArrayList<Map<String, Object>>();
+        var today = LocalDate.now();
         for (int i = 6; i >= 0; i--) {
-            var day = LocalDate.now().minusDays(i);
-            days.add(
-                    Map.of(
-                            "day",
-                            day.toString(),
-                            "count",
-                            allTrades.stream()
-                                    .filter(
-                                            t ->
-                                                    t.getCreatedAt() != null
-                                                            && t.getCreatedAt()
-                                                            .toLocalDate()
-                                                            .equals(day))
-                                    .count()));
+            var day = today.minusDays(i);
+            days.add(Map.of("day", day.toString(), "count", tradesByDay.getOrDefault(day, 0L)));
         }
         var result = new LinkedHashMap<String, Object>();
         result.put("me", MemberView.of(me));
@@ -522,6 +518,19 @@ public class StaffPortalService {
                         owner == null ? null : owner.getBusinessNo());
             } catch (DuplicateKeyException e) {
                 throw error(HttpStatus.CONFLICT, "가게 배정이 변경되었습니다. 새로고침해 주세요.");
+            }
+            if (shop.getOwnerMemberId() != null) {
+                members.findById(shop.getOwnerMemberId())
+                        .filter(previous -> id.equals(previous.getShopId()))
+                        .ifPresent(
+                                previous -> {
+                                    previous.linkShop(null);
+                                    members.save(previous);
+                                });
+            }
+            if (owner != null) {
+                owner.linkShop(id);
+                members.save(owner);
             }
             recordAction(
                     shop,

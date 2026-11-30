@@ -8,6 +8,11 @@
   <insert id="insertPreferences">INSERT INTO notification_settings(member_id,email,phone,sms_enabled,email_enabled,kakao_enabled) VALUES(#{memberId},#{input.email},#{input.phone},#{input.smsEnabled},#{input.emailEnabled},#{input.kakaoEnabled})</insert>
   <select id="notices" resultType="com.campus.remarket.notification.NotificationDao$Notice">SELECT notification_id AS id,sale_id,title,message,created_at,read_at FROM seller_notifications WHERE seller_member_id=#{memberId} ORDER BY created_at DESC,notification_id DESC LIMIT 100</select>
   <select id="deliveries" resultType="com.campus.remarket.notification.NotificationDao$Delivery">SELECT channel,status FROM notification_deliveries WHERE notification_id=#{id} ORDER BY channel</select>
+  <select id="deliveriesForNotices" resultType="com.campus.remarket.notification.NotificationDao$DeliveryRow">
+    SELECT notification_id,channel,status FROM notification_deliveries
+    WHERE notification_id IN <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY notification_id,channel
+  </select>
   <select id="owns" resultType="boolean">SELECT COUNT(*)=1 FROM seller_notifications WHERE notification_id=#{id} AND seller_member_id=#{memberId}</select>
   <update id="markRead">UPDATE seller_notifications SET read_at=CURRENT_TIMESTAMP WHERE notification_id=#{id} AND seller_member_id=#{memberId}</update>
   <update id="retry">UPDATE notification_deliveries SET status='PENDING',last_error=NULL WHERE notification_id=#{id} AND status IN ('FAILED','SETUP_REQUIRED','CONTACT_REQUIRED','DISABLED')</update>

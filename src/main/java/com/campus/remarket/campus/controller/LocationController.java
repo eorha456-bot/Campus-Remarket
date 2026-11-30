@@ -34,9 +34,25 @@ public class LocationController {
         this.shops = shops;
     }
 
+    private static final int SEARCH_LIMIT = 30;
+    private static final long SEARCH_WINDOW_MS = 60_000L;
+    private static final int MAX_TRACKED_IPS = 10_000;
+    private final Map<String, Deque<Long>> searchHits =
+            new LinkedHashMap<>(128, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Deque<Long>> eldest) {
+                    return size() > MAX_TRACKED_IPS;
+                }
+            };
+
     @GetMapping("/api/location/search")
-    public Map<String, Object> search(@RequestParam String address) {
-        var p = locator.find(address);
+    public Map<String, Object> search(
+            @RequestParam String address, jakarta.servlet.http.HttpServletRequest request) {
+        String query = address == null ? "" : address.trim();
+        if (query.isEmpty() || query.length() > 200)
+            throw new IllegalArgumentException("검색할 주소는 1~200자로 입력하세요.");
+        enforceSearchLimit(request.getRemoteAddr());
+        var p = locator.find(query);
         var r = new LinkedHashMap<String, Object>();
         r.put("configured", locator.ready());
         r.put("found", p != null);
@@ -51,6 +67,22 @@ public class LocationController {
         return r;
     }
 
+    private synchronized void enforceSearchLimit(String ip) {
+        String key = (ip == null || ip.isBlank()) ? "unknown" : ip;
+        long now = System.currentTimeMillis();
+        long cutoff = now - SEARCH_WINDOW_MS;
+        var timestamps = searchHits.computeIfAbsent(key, k -> new ArrayDeque<>());
+        while (!timestamps.isEmpty() && timestamps.peekFirst() < cutoff) {
+            timestamps.pollFirst();
+        }
+        if (timestamps.size() >= SEARCH_LIMIT) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,
+                    "주소 검색 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.");
+        }
+        timestamps.addLast(now);
+    }
+
     public record Input(BigDecimal latitude, BigDecimal longitude, Long version, String address) {
     }
 
@@ -59,11 +91,11 @@ public class LocationController {
     public Map<String, Object> save(
             @RequestBody Input input,
             @RequestHeader(value = "X-CSRF-Token", required = false) String csrf) {
-        access.owner();
+        var owner = access.owner();
         access.verify(csrf);
         AddressLocator.validate(input.latitude(), input.longitude());
         if (input.latitude() == null) throw new IllegalArgumentException("지도에서 위치를 선택하세요.");
-        var shop = shops.forOwner(access.ownerId());
+        var shop = shops.forOwner(owner.getId());
         if (shop == null) throw new IllegalArgumentException("먼저 가게를 등록하세요.");
         shop = shops.lock(shop.getShopId());
         if (!Objects.equals(shop.getVersion(), input.version()))
@@ -92,8 +124,8 @@ public class LocationController {
             if (Objects.equals(field[2], field[3])) continue;
             var row = new com.campus.remarket.portal.dto.ShopChangeDto();
             row.setShopId(shop.getShopId());
-            row.setActorMemberId(access.owner().getId());
-            row.setActorName(access.owner().getName());
+            row.setActorMemberId(owner.getId());
+            row.setActorName(owner.getName());
             row.setActorRole("OWNER");
             row.setFieldKey(field[0]);
             row.setFieldLabel(field[1]);

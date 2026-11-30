@@ -60,6 +60,7 @@ public class NotificationDispatcher {
             initialDelayString = "${campus.notifications.initial-delay-ms:5000}")
     public void dispatch() {
         var rows = dao.pending();
+        var settingsCache = new HashMap<Long, NotificationService.Settings>();
         for (var row : rows) {
             String id = row.deliveryId(), channel = row.channel();
             if (dao.claim(id) != 1) continue;
@@ -68,9 +69,10 @@ public class NotificationDispatcher {
                 continue;
             }
             try {
-                var me =
-                        notifications.recipient(row.memberId());
-                var prefs = notifications.settings(me);
+                var prefs =
+                        settingsCache.computeIfAbsent(
+                                row.memberId(),
+                                memberId -> notifications.settings(notifications.recipient(memberId)));
                 boolean subscribed =
                         switch (channel) {
                             case "SMS" -> prefs.smsEnabled();

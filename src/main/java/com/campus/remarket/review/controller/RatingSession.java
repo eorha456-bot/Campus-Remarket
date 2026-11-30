@@ -7,12 +7,12 @@ import com.campus.remarket.member.util.LoginSession;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.UUID;
 
 /**
  * 평가 화면에서 현재 학생과 CSRF 토큰을 확인하는 공통 보조 객체. 세션의 회원을 학생 식별자로 연결한다.
@@ -22,9 +22,11 @@ import java.util.UUID;
 @Component
 public class RatingSession {
     private final MemberService members;
+    private final HttpSessionCsrfTokenRepository csrfRepository;
 
-    public RatingSession(MemberService members) {
+    public RatingSession(MemberService members, HttpSessionCsrfTokenRepository csrfRepository) {
         this.members = members;
+        this.csrfRepository = csrfRepository;
     }
 
     public String actor(HttpServletRequest request) {
@@ -41,22 +43,20 @@ public class RatingSession {
     }
 
     public String csrf(HttpServletRequest request) {
-        var session = request.getSession();
-        String token = (String) session.getAttribute("mannerCsrf");
+        var token = csrfRepository.loadToken(request);
         if (token == null) {
-            token = UUID.randomUUID().toString();
-            session.setAttribute("mannerCsrf", token);
+            token = csrfRepository.generateToken(request);
+            csrfRepository.saveToken(token, request, null);
         }
-        return token;
+        return token.getToken();
     }
 
     public void verify(HttpServletRequest request, String provided) {
-        var session = request.getSession(false);
-        Object expected = session == null ? null : session.getAttribute("mannerCsrf");
-        if (!(expected instanceof String token)
+        var expected = csrfRepository.loadToken(request);
+        if (expected == null
                 || provided == null
                 || !MessageDigest.isEqual(
-                token.getBytes(StandardCharsets.UTF_8),
+                expected.getToken().getBytes(StandardCharsets.UTF_8),
                 provided.getBytes(StandardCharsets.UTF_8)))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "평가 화면을 다시 열고 제출해 주세요.");
     }

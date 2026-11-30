@@ -8,12 +8,12 @@ import com.campus.remarket.member.util.LoginSession;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.UUID;
 
 /**
  * 사장·매니저·관리자 API의 세션·역할·CSRF 검증. 요청에서 전달한 회원 식별자 대신 서버 세션을 신뢰한다.
@@ -22,10 +22,15 @@ import java.util.UUID;
 public class StaffAccess {
     private final HttpServletRequest request;
     private final MemberService members;
+    private final HttpSessionCsrfTokenRepository csrfRepository;
 
-    public StaffAccess(HttpServletRequest request, MemberService members) {
+    public StaffAccess(
+            HttpServletRequest request,
+            MemberService members,
+            HttpSessionCsrfTokenRepository csrfRepository) {
         this.request = request;
         this.members = members;
+        this.csrfRepository = csrfRepository;
     }
 
     public Member current() {
@@ -60,22 +65,20 @@ public class StaffAccess {
     }
 
     public String csrf() {
-        var session = request.getSession();
-        var value = (String) session.getAttribute("staffCsrf");
-        if (value == null) {
-            value = UUID.randomUUID().toString();
-            session.setAttribute("staffCsrf", value);
+        var token = csrfRepository.loadToken(request);
+        if (token == null) {
+            token = csrfRepository.generateToken(request);
+            csrfRepository.saveToken(token, request, null);
         }
-        return value;
+        return token.getToken();
     }
 
     public void verify(String provided) {
-        var session = request.getSession(false);
-        var expected = session == null ? null : session.getAttribute("staffCsrf");
-        if (!(expected instanceof String value)
+        var expected = csrfRepository.loadToken(request);
+        if (expected == null
                 || provided == null
                 || !MessageDigest.isEqual(
-                value.getBytes(StandardCharsets.UTF_8),
+                expected.getToken().getBytes(StandardCharsets.UTF_8),
                 provided.getBytes(StandardCharsets.UTF_8)))
             throw error(HttpStatus.FORBIDDEN, "화면을 새로고침한 뒤 다시 저장해 주세요.");
     }

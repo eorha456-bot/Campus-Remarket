@@ -13,7 +13,7 @@ import java.util.Map;
  * <p>업무 규칙을 변경할 때의 진입점이다. @Transactional 메서드는 DB 변경을 하나의 작업으로 묶는다.
  */
 public final class ShopPhotos {
-    public static final String MENJI_STOREFRONT = "26ee48ce-7c77-4e05-ad47-9bb4a2a6cead.png";
+    public static final String MENJI_STOREFRONT = "26ee48ce-7c77-4e05-ad47-9bb4a2a6cead.jpg";
 
     private record ShopLocation(String name, String address) {
     }

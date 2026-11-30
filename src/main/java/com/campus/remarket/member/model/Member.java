@@ -23,6 +23,7 @@ public class Member {
     private Long shopId; // 사장 가입 시 생성한 가게 번호
     private LocalDateTime createdAt; // 가입(등록) 시각
     private boolean withdrawn;
+    private long credentialsVersion;
 
     protected Member() {
     } // MyBatis 결과 매핑용 기본 생성자
@@ -136,6 +137,7 @@ public class Member {
 
     public void changePassword(String encoded) {
         this.password = encoded;
+        this.credentialsVersion++;
     }
 
     /**
@@ -166,10 +168,15 @@ public class Member {
         this.name = "탈퇴한 회원"; // 게시글·판매글에는 이 이름으로 남음
         this.phone = null; // 연락처 삭제
         this.email = null; // 이메일 삭제 (같은 이메일로 새로 가입 가능)
+        this.credentialsVersion++;
     }
 
     public boolean isWithdrawn() {
         return withdrawn;
+    }
+
+    public long getCredentialsVersion() {
+        return credentialsVersion;
     }
 
     public Long getId() {

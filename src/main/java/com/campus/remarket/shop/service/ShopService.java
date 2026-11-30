@@ -1,6 +1,10 @@
 package com.campus.remarket.shop.service;
 
 import com.campus.remarket.campus.service.CampusScope;
+import com.campus.remarket.engagement.dao.EngagementDao;
+import com.campus.remarket.member.dao.MemberDao;
+import com.campus.remarket.portal.AdminActionDao;
+import com.campus.remarket.portal.ShopChangeDao;
 
 import com.campus.remarket.shop.dao.ShopDao;
 import com.campus.remarket.shop.dto.ShopDto;
@@ -21,14 +25,28 @@ import java.util.List;
 public class ShopService {
     private final ShopDao dao;
     private final CampusScope scope;
+    private final EngagementDao engagement;
+    private final MemberDao members;
+    private final ShopChangeDao shopChanges;
+    private final AdminActionDao adminActions;
 
-    public ShopService(ShopDao dao, CampusScope scope) {
+    public ShopService(
+            ShopDao dao,
+            CampusScope scope,
+            EngagementDao engagement,
+            MemberDao members,
+            ShopChangeDao shopChanges,
+            AdminActionDao adminActions) {
         this.dao = dao;
         this.scope = scope;
+        this.engagement = engagement;
+        this.members = members;
+        this.shopChanges = shopChanges;
+        this.adminActions = adminActions;
     }
 
     public List<ShopDto> selectAll() {
-        return dao.selectAll().stream().filter(x -> scope.visible(x.getSchoolId())).toList();
+        return scope.admin() ? dao.selectAll() : dao.selectBySchool(scope.id());
     }
 
     public ShopDto selectOne(Long id) {
@@ -66,7 +84,19 @@ public class ShopService {
 
     @Transactional
     public void delete(Long id) {
-        selectOne(id);
+        var existing = selectOne(id);
+        if (existing.getOwnerMemberId() != null) {
+            members.findById(existing.getOwnerMemberId())
+                    .filter(owner -> id.equals(owner.getShopId()))
+                    .ifPresent(
+                            owner -> {
+                                owner.linkShop(null);
+                                members.save(owner);
+                            });
+        }
+        engagement.deleteTarget("SHOP", id);
+        shopChanges.deleteByShop(id);
+        adminActions.deleteByShop(id);
         dao.delete(id);
     }
 }

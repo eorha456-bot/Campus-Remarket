@@ -22,7 +22,5 @@ public interface MemberContentDao {
 
     long completedSales(@Param("key") String key);
 
-    List<Review> scoreReviews(@Param("key") String key);
-
-    List<Review> mannerReviews(@Param("key") String key);
+    List<Review> allReviews(@Param("key") String key);
 }

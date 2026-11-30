@@ -15,6 +15,10 @@ import java.util.List;
 @Mapper
 public interface SalesDao {
     List<SalesDto> selectAll();
+    List<SalesDto> selectBySchool(@Param("schoolId") Long schoolId);
+    List<SalesDto> selectBySellerMember(@Param("sellerMemberId") Long sellerMemberId, @Param("schoolId") Long schoolId);
+    List<SalesDto> selectByLegacySeller(@Param("seller") String seller, @Param("schoolId") Long schoolId);
+    long countAll();
 
     SalesDto selectOne(@Param("id") Long id);
 

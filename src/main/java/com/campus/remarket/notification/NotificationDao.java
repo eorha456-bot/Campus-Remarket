@@ -20,6 +20,9 @@ public interface NotificationDao {
     record Delivery(String channel, String status) {
     }
 
+    record DeliveryRow(String notificationId, String channel, String status) {
+    }
+
     record Pending(String deliveryId, String channel, long memberId, String message, String title, String orderId) {
     }
 
@@ -36,6 +39,8 @@ public interface NotificationDao {
     List<Notice> notices(@Param("memberId") long memberId);
 
     List<Delivery> deliveries(@Param("id") String id);
+
+    List<DeliveryRow> deliveriesForNotices(@Param("ids") List<String> ids);
 
     boolean owns(@Param("memberId") long memberId, @Param("id") String id);
 

@@ -84,6 +84,7 @@ public class AccountController {
                 return result;
             }
             service.reset(c.email(), input.password());
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
             s.invalidate();
             return Map.of("message", "비밀번호를 변경했습니다. 다시 로그인하세요.");
         }
@@ -95,6 +96,7 @@ public class AccountController {
         var s = request.getSession(false);
         if (s == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "먼저 로그인하세요.");
         service.change(LoginSession.requireMemberId(s), input.oldPassword(), input.password());
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
         s.invalidate();
         return Map.of("message", "비밀번호를 변경했습니다. 다시 로그인하세요.");
     }

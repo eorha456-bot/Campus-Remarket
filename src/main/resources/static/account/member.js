@@ -75,10 +75,15 @@ if ($('#loginForm')) {
         password: f.password,
         role: staff ? f.schoolId : 'STUDENT',
       });
-      location.href =
-        new URLSearchParams(location.search).get('next') === 'calendar'
-          ? '/sales/selectAll#life/calendar'
-          : '/';
+      // 미리 정한 내부 화면으로만 이동한다. 임의의 외부 주소는 받지 않는다.
+      const returnPages = {
+        calendar: '/sales/selectAll#life/calendar',
+        react: '/react/index.html#/',
+        'react-calendar': '/react/index.html#/calendar',
+        'react-create': '/react/index.html#/products/new',
+      };
+      const next = new URLSearchParams(location.search).get('next');
+      location.href = Object.hasOwn(returnPages, next) ? returnPages[next] : '/';
     } catch (err) {
       toast(err.message);
       b.disabled = false;

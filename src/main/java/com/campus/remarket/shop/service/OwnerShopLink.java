@@ -138,6 +138,7 @@ public class OwnerShopLink {
         String type = photo.getContentType();
         if (!IMAGE_EXT.contains(ext) || type == null || !type.startsWith("image/")) // 이름과 종류 둘 다 확인
             throw bad("사진은 jpg, png, webp, gif 파일만 올릴 수 있어요.");
+        validateImageBytes(photo, ext);
         String savedName = UUID.randomUUID() + "." + ext;
         try {
             Files.createDirectories(uploadDir); // 폴더가 없으면 만들기
@@ -146,6 +147,43 @@ public class OwnerShopLink {
             throw new UncheckedIOException("사진 저장에 실패했어요.", e);
         }
         return savedName;
+    }
+
+    private void validateImageBytes(MultipartFile photo, String ext) {
+        try {
+            if ("webp".equals(ext)) {
+                byte[] header = new byte[12];
+                try (var in = photo.getInputStream()) {
+                    if (in.readNBytes(header, 0, 12) < 12
+                            || header[0] != 'R' || header[1] != 'I' || header[2] != 'F' || header[3] != 'F'
+                            || header[8] != 'W' || header[9] != 'E' || header[10] != 'B' || header[11] != 'P') {
+                        throw bad("올바른 이미지 파일이 아니에요.");
+                    }
+                }
+                return;
+            }
+            try (var in = photo.getInputStream();
+                    var image = javax.imageio.ImageIO.createImageInputStream(in)) {
+                var readers = javax.imageio.ImageIO.getImageReaders(image);
+                if (!readers.hasNext()) throw bad("올바른 이미지 파일이 아니에요.");
+                var reader = readers.next();
+                try {
+                    reader.setInput(image);
+                    String format = reader.getFormatName();
+                    boolean matches =
+                            ("png".equals(ext) && "png".equalsIgnoreCase(format))
+                                    || (("jpg".equals(ext) || "jpeg".equals(ext)) && "jpeg".equalsIgnoreCase(format))
+                                    || ("gif".equals(ext) && "gif".equalsIgnoreCase(format));
+                    if (!matches || (long) reader.getWidth(0) * reader.getHeight(0) > 40_000_000L) {
+                        throw bad("이미지 형식과 크기를 확인해 주세요.");
+                    }
+                } finally {
+                    reader.dispose();
+                }
+            }
+        } catch (IOException e) {
+            throw bad("이미지 파일을 읽을 수 없어요.");
+        }
     }
 
     /**

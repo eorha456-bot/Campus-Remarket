@@ -24,7 +24,6 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Service
 public class AccountService {
-    public static final Map<Long, Long> REVOKED = new ConcurrentHashMap<>();
     private final Map<String, Long> requests = new ConcurrentHashMap<>();
     private final MemberDao members;
     private final PasswordEncoder passwords;
@@ -128,7 +127,6 @@ public class AccountService {
         validate(password);
         m.changePassword(passwords.encode(password));
         members.save(m);
-        REVOKED.put(m.getId(), System.nanoTime());
     }
 
     @Transactional
@@ -139,7 +137,6 @@ public class AccountService {
         validate(password);
         m.changePassword(passwords.encode(password));
         members.save(m);
-        REVOKED.put(memberId, System.nanoTime());
     }
 
     private void validate(String p) {

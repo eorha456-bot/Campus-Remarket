@@ -16,7 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"spring.datasource.url=jdbc:h2:mem:admincampustests;MODE=MySQL;DB_CLOSE_DELAY=-1", "campus.notifications.initial-delay-ms=3600000", "campus.mail.mock=true"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"spring.datasource.url=jdbc:h2:mem:admincampustests;MODE=MySQL;DB_CLOSE_DELAY=-1", "campus.notifications.initial-delay-ms=3600000", "campus.mail.mock=true", "campus.upload-dir=build/test-admin-uploads"})
 class AdminCampusIntegrationTests {
     @LocalServerPort
     int port;

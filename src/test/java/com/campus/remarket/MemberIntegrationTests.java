@@ -88,8 +88,10 @@ class MemberIntegrationTests {
         return data(call(client, "POST", "/api/trades", "{\"selno\":" + id + ",\"buyer\":\"forged\"}", 200));
     }
 
-    HttpRequest keyedReservation(long productId, String key, String place) {
-        return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/trades"))
+    HttpRequest keyedReservation(HttpClient client, long productId, String key, String place) throws Exception {
+        var b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/trades"));
+        if (client != null) SecurityTestClient.csrf(client, b, "POST", "/api/trades", port);
+        return b
                 .header("Content-Type", "application/json").header("Idempotency-Key", key)
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(
                         java.util.Map.of("selno", productId, "meetingPlace", place)))).build();
@@ -103,7 +105,7 @@ class MemberIntegrationTests {
         long product = sale(seller).get("selno").asLong();
         long secondProduct = sale(seller).get("selno").asLong();
         String key = java.util.UUID.randomUUID().toString();
-        var request = keyedReservation(product, key, "정문");
+        var request = keyedReservation(buyer, product, key, "정문");
         var handler = HttpResponse.BodyHandlers.ofString();
         var first = buyer.sendAsync(request, handler);
         var duplicate = buyer.sendAsync(request, handler);
@@ -113,10 +115,10 @@ class MemberIntegrationTests {
         assertEquals(200, two.statusCode(), two.body());
         assertEquals(data(one), data(two));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM trade_orders WHERE selno=?", Integer.class, product));
-        assertEquals(409, buyer.send(keyedReservation(product, key, "후문"), handler).statusCode());
-        assertEquals(409, buyer.send(keyedReservation(secondProduct, key, "정문"), handler).statusCode());
+        assertEquals(409, buyer.send(keyedReservation(buyer, product, key, "후문"), handler).statusCode());
+        assertEquals(409, buyer.send(keyedReservation(buyer, secondProduct, key, "정문"), handler).statusCode());
         // Reusing the same opaque key as a different buyer must never expose the first buyer's order.
-        var separate = other.send(keyedReservation(secondProduct, key, "정문"), handler);
+        var separate = other.send(keyedReservation(other, secondProduct, key, "정문"), handler);
         assertEquals(200, separate.statusCode(), separate.body());
         assertNotEquals(data(one).get("orderId"), data(separate).get("orderId"));
         call(buyer, "POST", "/api/trades/" + data(one).get("orderId").asText() + "/cancel", null, 200);

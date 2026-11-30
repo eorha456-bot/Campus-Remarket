@@ -9,4 +9,5 @@
     SELECT c.* FROM shop_change_logs c JOIN shops s ON s.shopId=c.shop_id
     WHERE s.owner_member_id=#{ownerId} ORDER BY c.changed_at DESC,c.change_id DESC LIMIT 200
   </select>
+  <delete id="deleteByShop">DELETE FROM shop_change_logs WHERE shop_id=#{shopId}</delete>
 </mapper>

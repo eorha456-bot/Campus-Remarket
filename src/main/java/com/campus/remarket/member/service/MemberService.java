@@ -136,7 +136,9 @@ public class MemberService {
                         .orElseThrow(() -> bad("먼저 인증번호를 받아 주세요."));
         if (v.isExpired()) throw bad("인증번호가 만료됐어요. 다시 받아 주세요.");
         if (v.tooManyAttempts()) throw bad("여러 번 틀렸어요. 인증번호를 다시 받아 주세요.");
-        if (!v.getCode().equals(code == null ? "" : code.trim())) {
+        if (!java.security.MessageDigest.isEqual(
+                v.getCode().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                (code == null ? "" : code.trim()).getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
             v.fail();
             verifications.save(v);
             throw bad("인증번호가 맞지 않아요.");
@@ -164,6 +166,7 @@ public class MemberService {
                         .findTopByEmailOrderByIdDesc(email) // 이메일 인증을 마쳤는지
                         .orElseThrow(() -> bad("이메일 인증을 먼저 해 주세요."));
         if (!v.isVerified()) throw bad("이메일 인증을 먼저 해 주세요.");
+        if (v.isExpired()) throw bad("이메일 인증이 만료됐어요. 다시 인증해 주세요.");
 
         if (members.existsByAccountKey(Member.accountKey(school.getId(), studentNo))) // 같은 학교+학번
             throw conflict("이미 가입된 학번이에요.");
@@ -258,6 +261,7 @@ public class MemberService {
     @Transactional
     public Member addManager(Long ownerId, ManagerDto f) {
         requireOwner(ownerId);
+        members.lockId(ownerId);
         if (members.countByOwnerId(ownerId) >= MAX_MANAGERS)
             throw bad("매니저는 최대 " + MAX_MANAGERS + "명까지 등록할 수 있어요.");
         String name = checkName(f.name());
@@ -368,8 +372,8 @@ public class MemberService {
         content.updateCommentAuthor(m.getName(), memberId);
         content.disableContacts(memberId);
         content.disableDeliveries(memberId);
-        com.campus.remarket.member.service.AccountService.REVOKED.put(
-                memberId, System.nanoTime()); // 개인정보 비우고 탈퇴 상태 저장
+
+
     }
 
     public List<Member> allMembers() {

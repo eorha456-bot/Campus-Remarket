@@ -170,7 +170,7 @@
       const msg = panel.querySelector('[role=status]');
       let point;
       const s = typeof state !== 'undefined' ? state.shop : null;
-      version = s?.version;
+      const initialVersion = s?.version;
       panel.querySelector('input').value = s?.address || '';
       const p = picker(
         panel,
@@ -193,12 +193,14 @@
         }
         e.target.disabled = true;
         try {
+          const currentVersion =
+            typeof state !== 'undefined' && state.shop ? state.shop.version : initialVersion;
           const r = await fetch('/api/owner/shop/location', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': state.csrfToken },
             body: JSON.stringify({
               ...point,
-              version,
+              version: currentVersion,
               address: panel.querySelector('input').value,
             }),
           });

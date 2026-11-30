@@ -54,7 +54,7 @@ public class TradeReviewService {
             throw new IllegalArgumentException("평가자 ID가 누락되었습니다.");
         }
 
-        if (dto.getOrderId().length() > 50
+        if (dto.getOrderId().length() > 64
                 || dto.getReviewerId().length() > 50
                 || dto.getAttitude() != null && dto.getAttitude().length() > 50
                 || dto.getContent() != null && dto.getContent().length() > 500)

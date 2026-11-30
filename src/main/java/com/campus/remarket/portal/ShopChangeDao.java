@@ -15,4 +15,5 @@ public interface ShopChangeDao {
     int insert(ShopChangeDto dto);
 
     List<ShopChangeDto> forOwner(@Param("ownerId") Long ownerId);
+    int deleteByShop(@Param("shopId") Long shopId);
 }

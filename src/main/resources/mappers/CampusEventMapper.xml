@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.campus.remarket.campus.dao.CampusEventDao">
-  <select id="list" resultType="com.campus.remarket.campus.dto.StudentEvent">SELECT title,event_date,category,location,audience FROM student_campus_events WHERE school_id=#{schoolId} ORDER BY event_date,id</select>
+  <select id="list" resultType="com.campus.remarket.campus.dto.StudentEvent">SELECT title,event_date AS start,category,location,audience FROM student_campus_events WHERE school_id=#{schoolId} ORDER BY event_date,id</select>
   <insert id="insert">INSERT INTO student_campus_events(school_id,author_member_id,title,event_date,category,location,audience) VALUES(#{schoolId},#{authorId},#{event.title},#{event.start},#{event.category},#{event.location},#{event.audience})</insert>
 </mapper>

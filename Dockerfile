@@ -1,9 +1,17 @@
+FROM node:24-alpine AS frontend-build
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /project
 COPY gradle/ gradle/
 COPY gradlew build.gradle settings.gradle gradle.properties ./
 COPY src/main/ src/main/
-RUN sed -i 's/\r$//' gradlew && sh gradlew --no-daemon bootJar && cp build/libs/*.jar /tmp/campus.jar
+COPY --from=frontend-build /frontend/dist/ frontend/dist/
+RUN sed -i 's/\r$//' gradlew && sh gradlew --no-daemon -PfrontendPrebuilt=true bootJar && cp build/libs/*.jar /tmp/campus.jar
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app

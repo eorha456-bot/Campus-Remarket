@@ -11,4 +11,5 @@
   <select id="latestPublication" resultType="com.campus.remarket.portal.dto.AdminActionDto">
     SELECT * FROM admin_action_logs WHERE shop_id=#{shopId} AND action='APPROVAL' ORDER BY created_at DESC,action_id DESC LIMIT 1
   </select>
+  <delete id="deleteByShop">DELETE FROM admin_action_logs WHERE shop_id=#{shopId}</delete>
 </mapper>

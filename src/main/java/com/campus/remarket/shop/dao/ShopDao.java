@@ -15,6 +15,7 @@ import java.util.List;
 @Mapper
 public interface ShopDao {
     List<ShopDto> selectAll();
+    List<ShopDto> selectBySchool(@Param("schoolId") Long schoolId);
 
     ShopDto selectOne(@Param("id") Long id);
 

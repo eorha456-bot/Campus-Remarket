@@ -28,6 +28,9 @@
     <select id="selectAll" resultMap="dto">
         SELECT * FROM shops ORDER BY shopId DESC
     </select>
+    <select id="selectBySchool" resultMap="dto">
+        SELECT * FROM shops WHERE school_id=#{schoolId} ORDER BY shopId DESC
+    </select>
     <select id="selectOne" resultMap="dto">SELECT * FROM shops WHERE shopId=#{id}</select>
     <insert id="insert" parameterType="ShopDto" useGeneratedKeys="true" keyProperty="shopId">
         INSERT INTO shops (school_id,latitude,longitude,address,photo,owner_member_id,shopname,shopphone,busino,ceoname,busi_kind,bmenu,reservtime,busitime,offday,specialevent,sizeandtype,status,availablespace) VALUES (#{schoolId},#{latitude},#{longitude},#{address},#{photo},#{ownerMemberId},#{shopname},#{shopphone},#{busino},#{ceoname},#{busiKind},#{bmenu},#{reservtime},#{busitime},#{offday},#{specialevent},#{sizeandtype},#{status},#{availablespace})

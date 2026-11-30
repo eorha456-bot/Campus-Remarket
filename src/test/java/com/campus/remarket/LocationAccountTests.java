@@ -35,11 +35,6 @@ class LocationAccountTests {
     @Autowired
     PasswordEncoder passwords;
 
-    @AfterEach
-    void clear() {
-        AccountService.REVOKED.clear();
-    }
-
     AccountService service(JavaMailSender sender, boolean configured) {
         var beans = new StaticListableBeanFactory();
         beans.addBean("sender", sender);
@@ -56,12 +51,14 @@ class LocationAccountTests {
     @Test
     void passwordChangeRequiresOldPasswordAndRevokesExistingSessions() {
         var m = owner();
+        long initialVersion = m.getCredentialsVersion();
         var s = service(mock(JavaMailSender.class), false);
         assertThrows(Exception.class, () -> s.change(m.getId(), "wrong", "changed123!"));
         assertTrue(passwords.matches("original123!", members.findById(m.getId()).orElseThrow().getPassword()));
         s.change(m.getId(), "original123!", "changed123!");
-        assertTrue(passwords.matches("changed123!", members.findById(m.getId()).orElseThrow().getPassword()));
-        assertTrue(AccountService.REVOKED.containsKey(m.getId()));
+        var updated = members.findById(m.getId()).orElseThrow();
+        assertTrue(passwords.matches("changed123!", updated.getPassword()));
+        assertEquals(initialVersion + 1, updated.getCredentialsVersion());
     }
 
     @Test
