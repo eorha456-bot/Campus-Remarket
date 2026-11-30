@@ -30,212 +30,74 @@ JDK 25와 Node.js 24+(npm 포함)를 준비한 뒤 `.\gradlew.bat demo`로 실�
 ## 시스템 아키텍처
 
 ```mermaid
-flowchart TB
-    subgraph Client["클라이언트 (Browser)"]
-        SPA["React 19 통합 SPA<br/>HashRouter · TanStack Query<br/>ErrorBoundary · React.lazy 코드 스플리팅"]
-        Legacy["레거시 Thymeleaf HTML<br/>/sales/selectAll · /owner/ · /admin/"]
+flowchart LR
+    subgraph Client["클라이언트"]
+        SPA["React 19 통합 SPA<br/>HashRouter · TanStack Query<br/>ErrorBoundary · Lazy 분할"]
+        Legacy["레거시 Thymeleaf<br/>/sales · /owner · /admin"]
     end
 
-    subgraph Edge["리버스 프록시 (선택 · --profile https)"]
-        Caddy["Caddy 2<br/>HTTPS 80/443 자동 인증서"]
-    end
+    Caddy["Caddy 2 (선택)<br/>HTTPS :80/:443"]
 
     subgraph App["Spring Boot 4.0.2 / Java 25 (단일 bootJar)"]
-        Sec["보안·세션 경계<br/>Spring Security · HttpOnly/SameSite 쿠키<br/>CSRF 이중 검증 · Idempotency-Key"]
-        API["REST API & Portal Controllers<br/>인증 · 상품/할인 · 직거래/후기<br/>커뮤니티/좋아요 · 학교 일정 · 사장/관리자 포털"]
-        Svc["Service & Domain Layer<br/>학교 범위 검증(CampusScope) · 파일 업로드 검증<br/>예약 알림 아웃박스 스케줄러"]
-        DAO["MyBatis 4.0.1<br/>DAO & Mapper XML"]
+        Sec["Security · CSRF · 멱등성"] --> API["REST API & Portal"] --> Svc["Service · CampusScope<br/>Outbox · Upload"] --> DAO["MyBatis 4.0.1<br/>DAO / XML"]
     end
 
-    subgraph Storage["데이터 · 저장소"]
-        DB[("MySQL 8.4<br/>campus_remarket<br/>(로컬 demo·테스트: H2 MySQL 모드)")]
-        Uploads[("파일 스토리지<br/>./uploads 또는<br/>/var/lib/campus/uploads")]
+    subgraph Data["저장소 · 외부 연동"]
+        DB[("MySQL 8.4<br/>(demo/test: H2)")]
+        Uploads[("파일 스토리지<br/>uploads 볼륨")]
+        Ext["외부 연동 (선택)<br/>SMTP · Solapi · Maps"]
     end
 
-    subgraph External["외부 연동 (선택 · 환경변수 설정 시 활성)"]
-        SMTP["SMTP 메일 서버<br/>이메일 인증 · 계정 복구 · 알림"]
-        Solapi["Solapi API<br/>SMS · 카카오 알림톡"]
-        Maps["Kakao Geocoding / Google Maps<br/>주소 ↔ 좌표 변환"]
-    end
-
-    SPA -->|"/api/* JSON + 쿠키"| Caddy
-    Legacy -->|"HTML/정적 리소스"| Caddy
-    Caddy -->|"HTTP :8080"| Sec
-    SPA -.->|"로컬 실행 직접 연결"| Sec
-    Sec --> API --> Svc --> DAO --> DB
+    SPA -->|"/api/* JSON"| Caddy --> Sec
+    Legacy --> Caddy
+    SPA -.->|"로컬 직결"| Sec
+    DAO --> DB
     Svc --> Uploads
-    Svc -.->|"STARTTLS :587"| SMTP
-    Svc -.->|"HTTPS Outbox"| Solapi
-    Svc -.->|"REST API"| Maps
+    Svc -.-> Ext
 ```
 
-- **빌드 통합**: Gradle(`build.gradle`)과 멀티스테이지 `Dockerfile`이 `frontend/` React 앱을 Vite로 번들링해 `static/react`에 포함하므로 운영 서버에 별도 Node.js 프로세스가 필요하지 않습니다.
-- **검증 체계**: 백엔드 121개 JUnit 테스트(`H2`), 프론트엔드 12개 API 단위 테스트(`node --test`), 실제 브라우저 5개 Playwright E2E 시나리오(`e2e/`)로 회귀를 검증합니다.
+- **단일 배포**: Gradle/`Dockerfile`이 `frontend/`를 Vite로 번들링해 `static/react`에 포함하므로 운영 시 별도 Node.js 서버가 필요 없습니다.
+- **자동 검증**: 백엔드 121개 JUnit(`H2`) + 프론트엔드 12개 API 테스트 + 실제 브라우저 5개 Playwright E2E(`e2e/`).
 
 ## 데이터베이스 ERD
 
-실제 운영 스키마([schema.sql](src/main/resources/schema.sql), [calendar-schema.sql](src/main/resources/calendar-schema.sql)) 기준 전체 테이블 관계도입니다.
+실제 운영 스키마([schema.sql](src/main/resources/schema.sql), [calendar-schema.sql](src/main/resources/calendar-schema.sql))를 도메인별로 나눠 한 화면에 보이도록 정리했습니다.
+
+### 1) 회원 · 학교 · 상점 포털
 
 ```mermaid
 erDiagram
+    direction LR
     school {
         BIGINT id PK
         VARCHAR name UK
-        VARCHAR region
-        VARCHAR email_domain
-        VARCHAR address
-        DECIMAL latitude
-        DECIMAL longitude
         VARCHAR campus_code UK
-        BIGINT version
+        VARCHAR email_domain
     }
-
     member {
         BIGINT id PK
-        VARCHAR login_id
         VARCHAR account_key UK
-        VARCHAR password
-        VARCHAR name
-        VARCHAR email UK
-        ENUM role
-        ENUM student_status
+        ENUM role "STUDENT|OWNER|MANAGER|ADMIN"
         BIGINT school_id FK
-        VARCHAR business_no UK
         BIGINT owner_id FK
-        BOOLEAN withdrawn
     }
-
     student {
         VARCHAR unisno PK
         BIGINT member_id FK,UK
-        INT temp "0~990 (365 = 36.5C)"
+        INT temp "0~990 (36.5C=365)"
     }
-
     shops {
         BIGINT shopId PK
         BIGINT school_id FK
         BIGINT owner_member_id FK,UK
-        VARCHAR shopname
-        VARCHAR busi_kind
         VARCHAR status
         BOOLEAN checked
-        BIGINT version
     }
-
-    sales {
-        BIGINT selno PK
-        BIGINT school_id FK
-        VARCHAR seller
-        BIGINT seller_member_id FK
-        VARCHAR category
-        VARCHAR name
-        INT oprice
-        INT discount
-        VARCHAR status
-        TIMESTAMP bumped_at
-    }
-
-    trade_orders {
-        VARCHAR order_id PK
-        BIGINT selno FK
-        VARCHAR buyer
-        INT agreed_price
-        VARCHAR status
-        VARCHAR meeting_place
-        TIMESTAMP meeting_time
-    }
-
-    reservation_requests {
-        BIGINT buyer_member_id PK,FK
-        VARCHAR request_key PK
-        VARCHAR order_id FK,UK
-    }
-
-    manner_ratings {
-        BIGINT rating_id PK
-        VARCHAR order_id FK
-        VARCHAR reviewer_unisno FK
-        VARCHAR recipient_unisno FK
-        VARCHAR feedback
-        INT delta
-    }
-
-    trade_reviews {
-        BIGINT review_id PK
-        VARCHAR order_id FK
-        VARCHAR reviewer_id FK
-        VARCHAR target_id FK
-        INT score
-        VARCHAR attitude
-        INT temperature_delta
-    }
-
-    board_categories {
-        INT category_id PK
-        VARCHAR category_name UK
-    }
-
-    board_posts {
-        BIGINT post_id PK
-        BIGINT school_id FK
-        INT category_id FK
-        BIGINT author_member_id FK
-        VARCHAR title
-        TEXT content
-    }
-
-    board_comments {
-        BIGINT comment_id PK
-        BIGINT post_id FK
-        BIGINT member_id
-        VARCHAR content
-    }
-
-    student_campus_events {
-        BIGINT id PK
-        BIGINT school_id FK
-        BIGINT author_member_id FK
-        VARCHAR title
-        DATE event_date
-        VARCHAR category
-    }
-
-    content_reactions {
-        BIGINT member_id PK,FK
-        VARCHAR target_type PK "SALE|POST|SHOP|COMMENT"
-        BIGINT target_id PK
-        VARCHAR kind PK "LIKE|BOOKMARK"
-    }
-
-    seller_notifications {
-        VARCHAR notification_id PK
-        VARCHAR order_id FK
-        BIGINT seller_member_id FK
-        BIGINT sale_id FK
-        TIMESTAMP read_at
-    }
-
-    notification_deliveries {
-        VARCHAR delivery_id PK
-        VARCHAR notification_id FK
-        VARCHAR channel "SMS|EMAIL|KAKAO"
-        VARCHAR status
-    }
-
-    notification_settings {
-        BIGINT member_id PK,FK
-        BOOLEAN sms_enabled
-        BOOLEAN email_enabled
-        BOOLEAN kakao_enabled
-    }
-
     shop_change_logs {
         BIGINT change_id PK
         BIGINT shop_id FK
-        BIGINT actor_member_id
         VARCHAR field_key
     }
-
     admin_action_logs {
         BIGINT action_id PK
         BIGINT shop_id FK
@@ -245,48 +107,125 @@ erDiagram
 
     school ||--o{ member : "소속"
     school ||--o{ shops : "캠퍼스 상점"
-    school ||--o{ sales : "캠퍼스 상품"
-    school ||--o{ board_posts : "학교 게시판"
-    school ||--o{ student_campus_events : "학교 행사"
-
     member ||--o{ member : "사장-매니저"
-    member ||--o| student : "학생 프로필"
-    member ||--o| shops : "사장 소유"
-    member ||--o| notification_settings : "알림 설정"
-    member ||--o{ content_reactions : "좋아요/반응"
-    member ||--o{ board_posts : "작성"
-    member ||--o{ student_campus_events : "행사 등록"
-    member ||--o{ reservation_requests : "예약 멱등성"
-    member ||--o{ seller_notifications : "수신"
-    member ||--o{ admin_action_logs : "승인/배정 이력"
+    member ||--o| student : "학생"
+    member ||--o| shops : "소유"
+    shops ||--o{ shop_change_logs : "운영 이력"
+    shops ||--o{ admin_action_logs : "심사 이력"
+```
 
-    student ||--o{ sales : "판매"
-    student ||--o{ manner_ratings : "평가/피평가"
-    student ||--o{ trade_reviews : "후기 작성/수신"
+### 2) 중고거래 · 직거래 · 후기 · 알림
+
+```mermaid
+erDiagram
+    direction LR
+    sales {
+        BIGINT selno PK
+        BIGINT school_id FK
+        BIGINT seller_member_id FK
+        INT oprice
+        INT discount
+        VARCHAR status
+    }
+    trade_orders {
+        VARCHAR order_id PK
+        BIGINT selno FK
+        VARCHAR buyer
+        INT agreed_price
+        VARCHAR status
+    }
+    reservation_requests {
+        BIGINT buyer_member_id PK,FK
+        VARCHAR request_key PK
+        VARCHAR order_id FK,UK
+    }
+    manner_ratings {
+        BIGINT rating_id PK
+        VARCHAR order_id FK
+        VARCHAR reviewer_unisno FK
+        INT delta
+    }
+    trade_reviews {
+        BIGINT review_id PK
+        VARCHAR order_id FK
+        VARCHAR reviewer_id FK
+        INT score
+    }
+    seller_notifications {
+        VARCHAR notification_id PK
+        VARCHAR order_id FK
+        BIGINT seller_member_id FK
+        TIMESTAMP read_at
+    }
+    notification_deliveries {
+        VARCHAR delivery_id PK
+        VARCHAR notification_id FK
+        VARCHAR channel "SMS|EMAIL|KAKAO"
+        VARCHAR status
+    }
 
     sales ||--o{ trade_orders : "직거래 주문"
-    sales ||--o{ seller_notifications : "예약 알림"
-    trade_orders ||--o| reservation_requests : "중복 예약 방지"
+    trade_orders ||--o| reservation_requests : "멱등성 키"
     trade_orders ||--o{ manner_ratings : "매너 평가"
     trade_orders ||--o{ trade_reviews : "별점 후기"
-    trade_orders ||--o{ seller_notifications : "주문 알림"
-    seller_notifications ||--o{ notification_deliveries : "채널별 발송"
+    trade_orders ||--o{ seller_notifications : "예약 알림"
+    seller_notifications ||--o{ notification_deliveries : "채널 발송"
+```
+
+<details>
+<summary><strong>3) 커뮤니티 · 학교 일정 · 반응 ERD 및 보조 테이블·뷰 펼치기</strong></summary>
+
+```mermaid
+erDiagram
+    direction LR
+    board_categories {
+        INT category_id PK
+        VARCHAR category_name UK
+    }
+    board_posts {
+        BIGINT post_id PK
+        BIGINT school_id FK
+        INT category_id FK
+        BIGINT author_member_id FK
+        VARCHAR title
+    }
+    board_comments {
+        BIGINT comment_id PK
+        BIGINT post_id FK
+        BIGINT member_id
+    }
+    student_campus_events {
+        BIGINT id PK
+        BIGINT school_id FK
+        BIGINT author_member_id FK
+        DATE event_date
+    }
+    content_reactions {
+        BIGINT member_id PK,FK
+        VARCHAR target_type PK "SALE|POST|SHOP|COMMENT"
+        BIGINT target_id PK
+        VARCHAR kind PK "LIKE|BOOKMARK"
+    }
+    notification_settings {
+        BIGINT member_id PK,FK
+        BOOLEAN sms_enabled
+        BOOLEAN email_enabled
+        BOOLEAN kakao_enabled
+    }
 
     board_categories ||--o{ board_posts : "분류"
     board_posts ||--o{ board_comments : "댓글"
-    shops ||--o{ shop_change_logs : "운영 변경 이력"
-    shops ||--o{ admin_action_logs : "관리자 심사 이력"
 ```
-
-### 보조 테이블 및 SQL 뷰
 
 | 구분 | 이름 | 역할 |
 | --- | --- | --- |
 | 테이블 | `email_verification` | 회원가입·계정 복구 6자리 이메일 인증 코드 및 시도 횟수 관리 |
 | 테이블 | `business_categories` | 관리자 관리 가게 업종 카탈로그 (`version` 낙관적 락 포함) |
 | 테이블 | `catalog_meta` | 초기 참조 데이터 시드 완료 여부 메타 테이블 |
-| 뷰(View) | `sale_listing` | `sales` + `student` 조인, 만료 시간 반영 실시간 할인가(`current_price`) 및 노출 우선순위(`exposure_priority`) 계산 |
+| 뷰(View) | `sale_listing` | `sales` + `student` 조인, 만료 시간 반영 실시간 할인가(`current_price`) 및 노출 우선순위 계산 |
 | 뷰(View) | `engagement_targets` | `SALE`·`POST`·`SHOP`·`COMMENT` 좋아요 대상 통합 조회 뷰 |
+
+</details>
 
 ## Docker로 실행
 
