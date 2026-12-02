@@ -39,13 +39,13 @@ flowchart LR
     Caddy["Caddy 2 (선택)<br/>HTTPS :80/:443"]
 
     subgraph App["Spring Boot 4.0.2 / Java 25 (단일 bootJar)"]
-        Sec["Security · CSRF · 멱등성"] --> API["REST API & Portal"] --> Svc["Service · CampusScope<br/>Outbox · Upload"] --> DAO["MyBatis 4.0.1<br/>DAO / XML"]
+        Sec["Security · CSRF · 멱등성"] --> API["REST API & Portal"] --> Svc["Service · CampusScope<br/>Outbox · Upload · AI 분석"] --> DAO["MyBatis 4.0.1<br/>DAO / XML"]
     end
 
     subgraph Data["저장소 · 외부 연동"]
         DB[("MySQL 8.4<br/>(demo/test: H2)")]
         Uploads[("파일 스토리지<br/>uploads 볼륨")]
-        Ext["외부 연동 (선택)<br/>SMTP · Solapi · Maps"]
+        Ext["외부 연동 (선택)<br/>SMTP · Solapi · Maps<br/>AI LLM (Gemini/OpenAI)"]
     end
 
     SPA -->|"/api/* JSON"| Caddy --> Sec
@@ -57,13 +57,14 @@ flowchart LR
 ```
 
 - **단일 배포**: Gradle/`Dockerfile`이 `frontend/`를 Vite로 번들링해 `static/react`에 포함하므로 운영 시 별도 Node.js 서버가 필요 없습니다.
-- **자동 검증**: 백엔드 121개 JUnit(`H2`) + 프론트엔드 12개 API 테스트 + 실제 브라우저 5개 Playwright E2E(`e2e/`).
+- **AI 리뷰 요약**: 가게 리뷰(`shop_reviews`)를 Gemini/OpenAI API로 분석해 `shop_review_summaries`에 캐싱하며, API 키 미설정 시 로컬 키워드·별점 규칙 분석기로 자동 폴백합니다.
+- **자동 검증**: 백엔드 123개 JUnit(`H2`) + 프론트엔드 13개 API 테스트 + 실제 브라우저 5개 Playwright E2E(`e2e/`).
 
 ## 데이터베이스 ERD
 
 실제 운영 스키마([schema.sql](src/main/resources/schema.sql), [calendar-schema.sql](src/main/resources/calendar-schema.sql))를 도메인별로 나눠 한 화면에 보이도록 정리했습니다.
 
-### 1) 회원 · 학교 · 상점 포털
+### 1) 회원 · 학교 · 상점 포털 · 가게 리뷰 AI 요약
 
 ```mermaid
 erDiagram
@@ -93,6 +94,20 @@ erDiagram
         VARCHAR status
         BOOLEAN checked
     }
+    shop_reviews {
+        BIGINT review_id PK
+        BIGINT shop_id FK
+        BIGINT member_id FK
+        INT rating "1~5"
+        VARCHAR tags
+    }
+    shop_review_summaries {
+        BIGINT shop_id PK,FK
+        INT review_count
+        DECIMAL average_rating
+        VARCHAR provider "GEMINI|OPENAI|FALLBACK"
+        BOOLEAN stale
+    }
     shop_change_logs {
         BIGINT change_id PK
         BIGINT shop_id FK
@@ -110,6 +125,9 @@ erDiagram
     member ||--o{ member : "사장-매니저"
     member ||--o| student : "학생"
     member ||--o| shops : "소유"
+    member ||--o{ shop_reviews : "리뷰 작성"
+    shops ||--o{ shop_reviews : "가게 리뷰"
+    shops ||--o| shop_review_summaries : "AI 요약 캐시"
     shops ||--o{ shop_change_logs : "운영 이력"
     shops ||--o{ admin_action_logs : "심사 이력"
 ```

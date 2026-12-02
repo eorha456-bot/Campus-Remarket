@@ -10,6 +10,7 @@ import com.campus.remarket.campus.controller.CatalogController;
 import com.campus.remarket.trade.controller.TradeApiController;
 import com.campus.remarket.engagement.controller.EngagementController;
 import com.campus.remarket.shop.controller.ShopApiController;
+import com.campus.remarket.shop.controller.ShopReviewApiController;
 import com.campus.remarket.market.controller.ProductApiController;
 import com.campus.remarket.member.controller.MemberProfileApiController;
 
@@ -39,6 +40,7 @@ import java.util.Map;
                 BoardApiController.class,
                 TradeApiController.class,
                 ShopApiController.class,
+                ShopReviewApiController.class,
                 IntegrationApiController.class,
                 MannerRatingApiController.class,
                 com.campus.remarket.notification.NotificationController.class

@@ -19,6 +19,7 @@ import OwnerCreateShopForm from './owner/OwnerCreateShopForm.jsx';
 import OwnerHistoryTab from './owner/OwnerHistoryTab.jsx';
 import OwnerManagersTab from './owner/OwnerManagersTab.jsx';
 import OwnerOpsTab from './owner/OwnerOpsTab.jsx';
+import ShopReviewSection from '../components/ShopReviewSection.jsx';
 
 const MAX_MANAGERS = 3;
 
@@ -408,6 +409,15 @@ export default function OwnerPortalPage({ session }) {
             <button
               type="button"
               role="tab"
+              aria-selected={tab === 'reviews'}
+              className={tab === 'reviews' ? 'selected' : ''}
+              onClick={() => setTab('reviews')}
+            >
+              AI 리뷰 요약
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={tab === 'history'}
               className={tab === 'history' ? 'selected' : ''}
               onClick={() => setTab('history')}
@@ -464,6 +474,16 @@ export default function OwnerPortalPage({ session }) {
               isSavingBasic={basicMutation.isPending}
               isSavingLocation={locationMutation.isPending}
             />
+          )}
+
+          {tab === 'reviews' && (
+            <section className="panel">
+              <h2>우리 가게 학생 리뷰 · AI 분석 요약</h2>
+              <p className="muted" style={{ marginBottom: 4 }}>
+                학생들이 남긴 별점과 리뷰를 바탕으로 AI가 장점, 참고사항, 자주 언급된 메뉴를 요약합니다.
+              </p>
+              <ShopReviewSection shopId={shop.id} shopName={shop.name} session={session} readOnly />
+            </section>
           )}
 
           {tab === 'history' && <OwnerHistoryTab historyQuery={historyQuery} />}

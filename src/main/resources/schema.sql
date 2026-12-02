@@ -330,3 +330,38 @@ CREATE TABLE IF NOT EXISTS reservation_requests (
     CONSTRAINT fk_reservation_order FOREIGN KEY (order_id) REFERENCES trade_orders(order_id)
 );
 CREATE TABLE IF NOT EXISTS business_categories(category_id BIGINT AUTO_INCREMENT PRIMARY KEY,name VARCHAR(50) NOT NULL UNIQUE,version BIGINT NOT NULL DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS shop_reviews (
+    review_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    shop_id BIGINT NOT NULL,
+    member_id BIGINT NOT NULL,
+    author_name VARCHAR(20) NOT NULL,
+    school_name VARCHAR(100),
+    rating INT NOT NULL,
+    tags VARCHAR(200),
+    content VARCHAR(1000) NOT NULL,
+    created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT fk_shop_review_shop FOREIGN KEY (shop_id) REFERENCES shops(shopId) ON DELETE CASCADE,
+    CONSTRAINT fk_shop_review_member FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
+    CONSTRAINT ck_shop_review_rating CHECK (rating BETWEEN 1 AND 5),
+    CONSTRAINT uq_shop_review_member UNIQUE (shop_id, member_id),
+    INDEX ix_shop_reviews_shop_time (shop_id, created_at)
+);
+
+CREATE TABLE IF NOT EXISTS shop_review_summaries (
+    shop_id BIGINT PRIMARY KEY,
+    review_count INT NOT NULL DEFAULT 0,
+    average_rating DECIMAL(3,2) NOT NULL DEFAULT 0.00,
+    positive_ratio INT NOT NULL DEFAULT 0,
+    summary_text VARCHAR(600) NOT NULL,
+    pros_json VARCHAR(1000) NOT NULL DEFAULT '[]',
+    cons_json VARCHAR(1000) NOT NULL DEFAULT '[]',
+    menus_json VARCHAR(1000) NOT NULL DEFAULT '[]',
+    provider VARCHAR(40) NOT NULL DEFAULT 'RULE_FALLBACK',
+    model_name VARCHAR(80),
+    stale BOOLEAN NOT NULL DEFAULT FALSE,
+    analyzed_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT fk_shop_summary_shop FOREIGN KEY (shop_id) REFERENCES shops(shopId) ON DELETE CASCADE
+);
+

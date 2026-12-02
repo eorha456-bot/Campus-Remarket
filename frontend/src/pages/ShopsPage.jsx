@@ -6,6 +6,7 @@ import { getEngagementState, toggleEngagement } from '../api/social.js';
 import { ErrorMessage, Loading } from '../components/Feedback.jsx';
 import ProductImage, { resolveShopPhotoUrl } from '../components/ProductImage.jsx';
 import EngagementBar from '../components/EngagementBar.jsx';
+import ShopReviewSection from '../components/ShopReviewSection.jsx';
 
 function shopStatusClass(status) {
   if (status === '영업중') return 'shop-status-open';
@@ -139,44 +140,52 @@ export default function ShopsPage({ session }) {
           {selected && (
             <section
               ref={detailRef}
-              className="panel detail-layout"
-              style={{ marginBottom: 22 }}
+              className="panel shop-detail-panel"
               aria-label="선택한 가게 상세"
             >
-              <div>
-                <ProductImage src={resolveShopPhotoUrl(selected.photo)} name={selected.title} />
-                {selected.photo && String(selected.photo).startsWith('menu-') && (
-                  <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-                    예시 매장 사진 (출처: <a className="text-link" href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>)
-                  </p>
-                )}
-              </div>
-              <div>
-                <div className="card-header-row">
-                  <span className="badge">{selected.category}</span>
-                  <button type="button" className="button small" onClick={() => selectShop(null)}>닫기 ×</button>
-                </div>
-                <h2 style={{ marginTop: 12 }}>{selected.title}</h2>
-                <div className="inline-meta" style={{ marginBottom: 14 }}>
-                  <span className={`badge ${shopStatusClass(selected.status)}`}>{selected.status}</span>
-                  {selected.space && <span className="muted">여유 공간: {selected.space}</span>}
-                </div>
-                <EngagementBar type="SHOP" id={selected.id} session={session} />
-                <dl className="product-facts">
-                  <div><dt>영업시간</dt><dd>{selected.hours || '-'}</dd></div>
-                  <div><dt>휴무일</dt><dd>{selected.offday || '연중무휴 / 별도 문의'}</dd></div>
-                  <div><dt>전화번호</dt><dd>{selected.phone || '-'}</dd></div>
-                  <div><dt>주소</dt><dd>{selected.address || '-'}</dd></div>
-                  {selected.event && (
-                    <div>
-                      <dt>{/휴무|마감|지연|임시|공사/.test(selected.event) ? '운영 공지' : '학생 혜택'}</dt>
-                      <dd>{selected.event}</dd>
-                    </div>
+              <div className="detail-layout">
+                <div>
+                  <ProductImage src={resolveShopPhotoUrl(selected.photo)} name={selected.title} />
+                  {selected.photo && String(selected.photo).startsWith('menu-') && (
+                    <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+                      예시 매장 사진 (출처: <a className="text-link" href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>)
+                    </p>
                   )}
-                </dl>
-                <h3>대표 메뉴</h3>
-                <p className="product-description">{selected.menu || '등록된 메뉴가 없어요.'}</p>
+                </div>
+                <div>
+                  <div className="card-header-row">
+                    <span className="badge">{selected.category}</span>
+                    <button type="button" className="button small" onClick={() => selectShop(null)}>닫기 ×</button>
+                  </div>
+                  <h2 style={{ marginTop: 12 }}>{selected.title}</h2>
+                  <div className="inline-meta" style={{ marginBottom: 14 }}>
+                    <span className={`badge ${shopStatusClass(selected.status)}`}>{selected.status}</span>
+                    {selected.reviewCount > 0 && (
+                      <span className="shop-rating-pill">
+                        ★ {Number(selected.averageRating || 0).toFixed(1)} ({selected.reviewCount})
+                      </span>
+                    )}
+                    {selected.space && <span className="muted">여유 공간: {selected.space}</span>}
+                  </div>
+                  <EngagementBar type="SHOP" id={selected.id} session={session} />
+                  <dl className="product-facts">
+                    <div><dt>영업시간</dt><dd>{selected.hours || '-'}</dd></div>
+                    <div><dt>휴무일</dt><dd>{selected.offday || '연중무휴 / 별도 문의'}</dd></div>
+                    <div><dt>전화번호</dt><dd>{selected.phone || '-'}</dd></div>
+                    <div><dt>주소</dt><dd>{selected.address || '-'}</dd></div>
+                    {selected.event && (
+                      <div>
+                        <dt>{/휴무|마감|지연|임시|공사/.test(selected.event) ? '운영 공지' : '학생 혜택'}</dt>
+                        <dd>{selected.event}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  <h3>대표 메뉴</h3>
+                  <p className="product-description">{selected.menu || '등록된 메뉴가 없어요.'}</p>
+                </div>
               </div>
+
+              <ShopReviewSection shopId={selected.id} shopName={selected.title} session={session} />
             </section>
           )}
 
@@ -208,6 +217,11 @@ export default function ShopsPage({ session }) {
                     <div className="inline-meta" style={{ marginBottom: 6 }}>
                       <span className="product-category" style={{ marginBottom: 0 }}>{shop.category}</span>
                       <span className={`badge ${shopStatusClass(shop.status)}`}>{shop.status}</span>
+                      {shop.reviewCount > 0 && (
+                        <span className="shop-rating-pill">
+                          ★ {Number(shop.averageRating || 0).toFixed(1)} ({shop.reviewCount})
+                        </span>
+                      )}
                     </div>
                     <h3>{shop.title}</h3>
                     <p className="muted" style={{ fontSize: 12, marginBottom: 6 }}>

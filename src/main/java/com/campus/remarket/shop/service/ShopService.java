@@ -7,6 +7,7 @@ import com.campus.remarket.portal.AdminActionDao;
 import com.campus.remarket.portal.ShopChangeDao;
 
 import com.campus.remarket.shop.dao.ShopDao;
+import com.campus.remarket.shop.dao.ShopReviewDao;
 import com.campus.remarket.shop.dto.ShopDto;
 
 import org.springframework.http.HttpStatus;
@@ -29,6 +30,7 @@ public class ShopService {
     private final MemberDao members;
     private final ShopChangeDao shopChanges;
     private final AdminActionDao adminActions;
+    private final ShopReviewDao shopReviews;
 
     public ShopService(
             ShopDao dao,
@@ -36,13 +38,15 @@ public class ShopService {
             EngagementDao engagement,
             MemberDao members,
             ShopChangeDao shopChanges,
-            AdminActionDao adminActions) {
+            AdminActionDao adminActions,
+            ShopReviewDao shopReviews) {
         this.dao = dao;
         this.scope = scope;
         this.engagement = engagement;
         this.members = members;
         this.shopChanges = shopChanges;
         this.adminActions = adminActions;
+        this.shopReviews = shopReviews;
     }
 
     public List<ShopDto> selectAll() {
@@ -97,6 +101,8 @@ public class ShopService {
         engagement.deleteTarget("SHOP", id);
         shopChanges.deleteByShop(id);
         adminActions.deleteByShop(id);
+        shopReviews.deleteSummary(id);
+        shopReviews.deleteByShop(id);
         dao.delete(id);
     }
 }

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.remarket.shop.dao.ShopReviewDao">
+    <resultMap id="reviewDto" type="ShopReviewDto">
+        <id property="reviewId" column="review_id"/>
+        <result property="shopId" column="shop_id"/>
+        <result property="memberId" column="member_id"/>
+        <result property="authorName" column="author_name"/>
+        <result property="schoolName" column="school_name"/>
+        <result property="rating" column="rating"/>
+        <result property="tagsCsv" column="tags"/>
+        <result property="content" column="content"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="summaryRecord" type="ShopReviewSummaryRecord">
+        <id property="shopId" column="shop_id"/>
+        <result property="reviewCount" column="review_count"/>
+        <result property="averageRating" column="average_rating"/>
+        <result property="positiveRatio" column="positive_ratio"/>
+        <result property="summaryText" column="summary_text"/>
+        <result property="prosJson" column="pros_json"/>
+        <result property="consJson" column="cons_json"/>
+        <result property="menusJson" column="menus_json"/>
+        <result property="provider" column="provider"/>
+        <result property="modelName" column="model_name"/>
+        <result property="stale" column="stale"/>
+        <result property="analyzedAt" column="analyzed_at"/>
+    </resultMap>
+
+    <resultMap id="ratingStat" type="ShopRatingStatDto">
+        <id property="shopId" column="shop_id"/>
+        <result property="reviewCount" column="review_count"/>
+        <result property="averageRating" column="average_rating"/>
+    </resultMap>
+
+    <select id="selectByShop" resultMap="reviewDto">
+        SELECT review_id, shop_id, member_id, author_name, school_name, rating, tags, content, created_at, updated_at
+        FROM shop_reviews
+        WHERE shop_id = #{shopId}
+        ORDER BY updated_at DESC, review_id DESC
+    </select>
+
+    <select id="selectOne" resultMap="reviewDto">
+        SELECT review_id, shop_id, member_id, author_name, school_name, rating, tags, content, created_at, updated_at
+        FROM shop_reviews
+        WHERE review_id = #{reviewId}
+    </select>
+
+    <select id="selectByShopAndMember" resultMap="reviewDto">
+        SELECT review_id, shop_id, member_id, author_name, school_name, rating, tags, content, created_at, updated_at
+        FROM shop_reviews
+        WHERE shop_id = #{shopId} AND member_id = #{memberId}
+    </select>
+
+    <insert id="insert" parameterType="ShopReviewDto" useGeneratedKeys="true" keyProperty="reviewId">
+        INSERT INTO shop_reviews (shop_id, member_id, author_name, school_name, rating, tags, content)
+        VALUES (#{shopId}, #{memberId}, #{authorName}, #{schoolName}, #{rating}, #{tagsCsv}, #{content})
+    </insert>
+
+    <update id="update" parameterType="ShopReviewDto">
+        UPDATE shop_reviews
+        SET rating = #{rating},
+            tags = #{tagsCsv},
+            content = #{content},
+            updated_at = CURRENT_TIMESTAMP(6)
+        WHERE review_id = #{reviewId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM shop_reviews WHERE review_id = #{reviewId}
+    </delete>
+
+    <delete id="deleteByShop">
+        DELETE FROM shop_reviews WHERE shop_id = #{shopId}
+    </delete>
+
+    <select id="selectRatingStatsBySchool" resultMap="ratingStat">
+        SELECT r.shop_id,
+               COUNT(*) AS review_count,
+               ROUND(AVG(CAST(r.rating AS DECIMAL(5,2))), 2) AS average_rating
+        FROM shop_reviews r
+        JOIN shops s ON s.shopId = r.shop_id
+        WHERE s.school_id = #{schoolId}
+        GROUP BY r.shop_id
+    </select>
+
+    <select id="selectAllRatingStats" resultMap="ratingStat">
+        SELECT shop_id,
+               COUNT(*) AS review_count,
+               ROUND(AVG(CAST(rating AS DECIMAL(5,2))), 2) AS average_rating
+        FROM shop_reviews
+        GROUP BY shop_id
+    </select>
+
+    <select id="selectSummary" resultMap="summaryRecord">
+        SELECT shop_id, review_count, average_rating, positive_ratio,
+               summary_text, pros_json, cons_json, menus_json,
+               provider, model_name, stale, analyzed_at
+        FROM shop_review_summaries
+        WHERE shop_id = #{shopId}
+    </select>
+
+    <insert id="insertSummary" parameterType="ShopReviewSummaryRecord">
+        INSERT INTO shop_review_summaries (
+            shop_id, review_count, average_rating, positive_ratio,
+            summary_text, pros_json, cons_json, menus_json,
+            provider, model_name, stale, analyzed_at
+        ) VALUES (
+            #{shopId}, #{reviewCount}, #{averageRating}, #{positiveRatio},
+            #{summaryText}, #{prosJson}, #{consJson}, #{menusJson},
+            #{provider}, #{modelName}, #{stale}, CURRENT_TIMESTAMP(6)
+        )
+    </insert>
+
+    <update id="updateSummary" parameterType="ShopReviewSummaryRecord">
+        UPDATE shop_review_summaries
+        SET review_count = #{reviewCount},
+            average_rating = #{averageRating},
+            positive_ratio = #{positiveRatio},
+            summary_text = #{summaryText},
+            pros_json = #{prosJson},
+            cons_json = #{consJson},
+            menus_json = #{menusJson},
+            provider = #{provider},
+            model_name = #{modelName},
+            stale = #{stale},
+            analyzed_at = CURRENT_TIMESTAMP(6)
+        WHERE shop_id = #{shopId}
+    </update>
+
+    <update id="markSummaryStale">
+        UPDATE shop_review_summaries SET stale = TRUE WHERE shop_id = #{shopId}
+    </update>
+
+    <delete id="deleteSummary">
+        DELETE FROM shop_review_summaries WHERE shop_id = #{shopId}
+    </delete>
+</mapper>

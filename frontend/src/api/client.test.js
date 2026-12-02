@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ApiError, logout, request } from './client.js';
 import { createEvent } from './events.js';
 import { ownsProduct, productInput } from './products.js';
+import { deleteShopReview, refreshShopReviewSummary, saveShopReview } from './shops.js';
 import { submitReview } from './trades.js';
 
 test('DELETE의 빈 성공 응답을 JSON 오류 없이 처리하고 CSRF 토큰을 자동 첨부한다', async (context) => {
@@ -140,4 +141,36 @@ test('거래 후기 제출은 평가 전용 X-CSRF-Token을 전달하고 계정 
   assert.equal(calls[0].path, '/api/reviews');
   assert.equal(calls[0].options.headers.get('X-CSRF-Token'), 'rating-csrf-123');
 });
+
+test('가게 리뷰 저장·삭제·AI 요약 새로고침은 CSRF 토큰과 정리된 페이로드를 전송한다', async (context) => {
+  const calls = [];
+  context.mock.method(globalThis, 'fetch', async (path, options) => {
+    calls.push({ path, options });
+    if (path.endsWith('/csrf')) {
+      return Response.json({ headerName: 'X-Account-CSRF', token: 'shop-review-csrf' });
+    }
+    return Response.json({ ok: true });
+  });
+
+  await saveShopReview(7, { rating: '5', tags: ['가성비', '양많음'], content: '  양이 정말 푸짐해요!  ' });
+  await deleteShopReview(7, 42);
+  await refreshShopReviewSummary(7);
+
+  const mutations = calls.filter((c) => !c.path.endsWith('/csrf'));
+  assert.deepEqual(
+    mutations.map((c) => `${c.options.method} ${c.path}`),
+    [
+      'POST /api/shops/7/reviews',
+      'DELETE /api/shops/7/reviews/42',
+      'POST /api/shops/7/reviews/summary/refresh',
+    ],
+  );
+  assert.deepEqual(JSON.parse(mutations[0].options.body), {
+    rating: 5,
+    tags: ['가성비', '양많음'],
+    content: '양이 정말 푸짐해요!',
+  });
+  assert.equal(mutations[0].options.headers.get('X-Account-CSRF'), 'shop-review-csrf');
+});
+
 

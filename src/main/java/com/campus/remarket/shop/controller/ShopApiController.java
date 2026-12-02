@@ -1,6 +1,7 @@
 package com.campus.remarket.shop.controller;
 
 import com.campus.remarket.shop.service.ShopPhotos;
+import com.campus.remarket.shop.service.ShopReviewService;
 import com.campus.remarket.shop.service.ShopService;
 
 import org.springframework.web.bind.annotation.*;
@@ -18,18 +19,22 @@ import java.util.Map;
 @RequestMapping("/api/shops")
 public class ShopApiController {
     private final ShopService service;
+    private final ShopReviewService reviewService;
 
-    public ShopApiController(ShopService service) {
+    public ShopApiController(ShopService service, ShopReviewService reviewService) {
         this.service = service;
+        this.reviewService = reviewService;
     }
 
     // 공개 화면에는 가게의 공개 정보만 전송합니다. 비밀번호·사업자 정보는 제외합니다.
     @GetMapping
     public List<Map<String, Object>> selectAll() {
+        var ratingStats = reviewService.ratingStatsForCurrentScope();
         return service.selectAll().stream()
                 .filter(s -> Boolean.TRUE.equals(s.getChecked()))
                 .map(
                         s -> {
+                            var stat = ratingStats.get(s.getShopId());
                             Map<String, Object> m = new LinkedHashMap<>();
                             m.put("id", s.getShopId());
                             m.put("title", s.getShopname());
@@ -45,6 +50,8 @@ public class ShopApiController {
                             m.put("address", s.getAddress());
                             m.put("latitude", s.getLatitude());
                             m.put("longitude", s.getLongitude());
+                            m.put("reviewCount", stat == null ? 0 : stat.getReviewCount());
+                            m.put("averageRating", stat == null ? null : stat.getAverageRating());
                             return m;
                         })
                 .toList();
