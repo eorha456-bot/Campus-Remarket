@@ -143,6 +143,7 @@ public class SchoolCatalogService {
         school = schools.save(school);
         schools.updateBoardSchoolName(school);
         schools.updateBoardCommentSchoolName(school);
+        schools.updateShopReviewSchoolName(school);
         return view(school);
     }
 

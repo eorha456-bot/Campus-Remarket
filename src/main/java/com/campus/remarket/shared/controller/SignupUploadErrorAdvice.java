@@ -23,6 +23,6 @@ public class SignupUploadErrorAdvice {
                 .body(
                         Map.of(
                                 "message",
-                                large ? "사진은 5MB 이하만 올릴 수 있어요." : "첨부 파일을 확인한 뒤 다시 시도해 주세요."));
+                                large ? "사진 용량이 너무 커서 올릴 수 없어요. 10MB 미만 이미지만 선택해 주세요." : "첨부 파일을 확인한 뒤 다시 시도해 주세요."));
     }
 }

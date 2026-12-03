@@ -1,9 +1,11 @@
 package com.campus.remarket;
 
+import com.campus.remarket.campus.service.SchoolCatalogService;
 import com.campus.remarket.member.dao.MemberDao;
 import com.campus.remarket.member.dao.SchoolDao;
 import com.campus.remarket.member.model.Member;
 import com.campus.remarket.member.model.StudentStatus;
+import com.campus.remarket.member.service.MemberService;
 import com.campus.remarket.shop.dao.ShopReviewDao;
 import com.campus.remarket.shop.service.ShopReviewAiAnalyzer;
 
@@ -22,6 +24,14 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -37,7 +47,9 @@ class ShopReviewAiTests {
     @Autowired ShopReviewDao reviewDao;
     @Autowired ShopReviewAiAnalyzer analyzer;
     @Autowired MemberDao members;
+    @Autowired MemberService memberService;
     @Autowired SchoolDao schools;
+    @Autowired SchoolCatalogService schoolCatalogService;
     @Autowired PasswordEncoder passwords;
     @Autowired ObjectMapper objectMapper;
 
@@ -272,5 +284,152 @@ class ShopReviewAiTests {
         // 깨진 JSON이나 빈 요약은 null 반환해 규칙 폴백으로 안전 전환
         assertNull(analyzer.parseStructuredJson("not json at all"));
         assertNull(analyzer.parseStructuredJson("{\"summary\": \"   \"}"));
+    }
+
+    @Test
+    void concurrentFirstTimeSummaryLoadAvoidsPrimaryKeyCollision() throws Exception {
+        var guest = browser();
+        JsonNode shops = send(guest, "GET", "/api/shops", null, null, 200);
+        long shopId = shops.get(0).get("id").asLong();
+
+        var student = loginStudent("인하대학교", "20261234");
+        String csrf = fetchCsrf(student);
+        JsonNode created =
+                send(
+                        student,
+                        "POST",
+                        "/api/shops/" + shopId + "/reviews",
+                        "{\"rating\":5,\"tags\":[\"가성비\"],\"content\":\"동시 최초 요약 생성 테스트용 리뷰입니다.\"}",
+                        csrf,
+                        200);
+        long reviewId = created.get("reviews").get(0).get("reviewId").asLong();
+
+        try {
+            // 캐시 행을 제거해 최초 동시 생성 경합 상황을 재현
+            reviewDao.deleteSummary(shopId);
+            assertNull(reviewDao.selectSummary(shopId));
+
+            int threads = 6;
+            CountDownLatch ready = new CountDownLatch(threads);
+            CountDownLatch start = new CountDownLatch(1);
+            ExecutorService pool = Executors.newFixedThreadPool(threads);
+            List<Future<Integer>> futures = new ArrayList<>();
+            try {
+                for (int i = 0; i < threads; i++) {
+                    Callable<Integer> task =
+                            () -> {
+                                var client = browser();
+                                ready.countDown();
+                                assertTrue(start.await(5, TimeUnit.SECONDS));
+                                var res =
+                                        client.send(
+                                                HttpRequest.newBuilder(
+                                                                URI.create(
+                                                                        "http://127.0.0.1:"
+                                                                                + port
+                                                                                + "/api/shops/"
+                                                                                + shopId
+                                                                                + "/reviews"))
+                                                        .GET()
+                                                        .build(),
+                                                HttpResponse.BodyHandlers.ofString());
+                                return res.statusCode();
+                            };
+                    futures.add(pool.submit(task));
+                }
+                assertTrue(ready.await(5, TimeUnit.SECONDS));
+                start.countDown();
+                for (Future<Integer> future : futures) {
+                    assertEquals(200, future.get(15, TimeUnit.SECONDS));
+                }
+            } finally {
+                pool.shutdownNow();
+            }
+
+            var savedSummary = reviewDao.selectSummary(shopId);
+            assertNotNull(savedSummary);
+            assertFalse(savedSummary.isStale());
+            assertEquals(1, savedSummary.getReviewCount());
+        } finally {
+            send(student, "DELETE", "/api/shops/" + shopId + "/reviews/" + reviewId, null, csrf, 200);
+        }
+    }
+
+    @Test
+    void memberNameWithdrawAndSchoolRenameSyncShopReviews() throws Exception {
+        var inha = schools.findByCampusCode("INHA").orElseThrow();
+        String originalSchoolName = inha.getName();
+        Member syncStudent =
+                members.findByAccountKey(Member.accountKey(inha.getId(), "20269955"))
+                        .orElseGet(
+                                () ->
+                                        members.save(
+                                                Member.student(
+                                                        "20269955",
+                                                        passwords.encode("campus1234!"),
+                                                        "초기닉네임",
+                                                        "sync9955@inha.edu",
+                                                        "010-5555-6666",
+                                                        StudentStatus.ENROLLED,
+                                                        inha)));
+
+        var client = loginStudent(originalSchoolName, "20269955");
+        String csrf = fetchCsrf(client);
+        JsonNode shops = send(client, "GET", "/api/shops", null, null, 200);
+        long shopId = shops.get(0).get("id").asLong();
+
+        JsonNode created =
+                send(
+                        client,
+                        "POST",
+                        "/api/shops/" + shopId + "/reviews",
+                        "{\"rating\":5,\"tags\":[\"친절함\"],\"content\":\"닉네임·학교명·탈퇴 동기화 검증용 리뷰입니다.\"}",
+                        csrf,
+                        200);
+        long reviewId = created.get("reviews").get(0).get("reviewId").asLong();
+
+        try {
+            // 1. 학생 닉네임 변경 시 shop_reviews.author_name 동기화
+            memberService.updateName(syncStudent.getId(), "변경된닉네임");
+            assertEquals("변경된닉네임", reviewDao.selectOne(reviewId).getAuthorName());
+
+            // 2. 학교명 변경 시 shop_reviews.school_name 동기화 (완료 후 원복)
+            var currentSchool = schools.findById(inha.getId()).orElseThrow();
+            schoolCatalogService.save(
+                    currentSchool.getId(),
+                    new SchoolCatalogService.Input(
+                            "인하대학교(동기화테스트)",
+                            currentSchool.getRegion(),
+                            currentSchool.getAddress(),
+                            currentSchool.getLatitude(),
+                            currentSchool.getLongitude(),
+                            currentSchool.getEmailDomain(),
+                            currentSchool.getPhoto(),
+                            currentSchool.getMapImage(),
+                            currentSchool.getVersion()));
+            assertEquals("인하대학교(동기화테스트)", reviewDao.selectOne(reviewId).getSchoolName());
+
+            // 3. 회원 탈퇴 시 shop_reviews.author_name 익명화 ("탈퇴한 회원")
+            memberService.withdraw(syncStudent.getId(), "campus1234!");
+            assertEquals("탈퇴한 회원", reviewDao.selectOne(reviewId).getAuthorName());
+        } finally {
+            var renamed = schools.findById(inha.getId()).orElseThrow();
+            if (!originalSchoolName.equals(renamed.getName())) {
+                schoolCatalogService.save(
+                        renamed.getId(),
+                        new SchoolCatalogService.Input(
+                                originalSchoolName,
+                                renamed.getRegion(),
+                                renamed.getAddress(),
+                                renamed.getLatitude(),
+                                renamed.getLongitude(),
+                                renamed.getEmailDomain(),
+                                renamed.getPhoto(),
+                                renamed.getMapImage(),
+                                renamed.getVersion()));
+            }
+            reviewDao.delete(reviewId);
+            reviewDao.deleteSummary(shopId);
+        }
     }
 }

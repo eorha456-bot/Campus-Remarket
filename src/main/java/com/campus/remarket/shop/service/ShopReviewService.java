@@ -2,6 +2,7 @@ package com.campus.remarket.shop.service;
 
 import com.campus.remarket.auth.MarketMember;
 import com.campus.remarket.campus.service.CampusScope;
+import com.campus.remarket.member.dao.MemberDao;
 import com.campus.remarket.member.model.Member;
 import com.campus.remarket.shop.dao.ShopDao;
 import com.campus.remarket.shop.dao.ShopReviewDao;
@@ -11,9 +12,10 @@ import com.campus.remarket.shop.dto.ShopReviewDto;
 import com.campus.remarket.shop.dto.ShopReviewSummaryDto;
 import com.campus.remarket.shop.dto.ShopReviewSummaryRecord;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.databind.ObjectMapper;
@@ -26,7 +28,8 @@ import java.util.*;
  * 가게 리뷰 CRUD와 AI 요약 캐싱을 처리한다.
  *
  * <p>같은 캠퍼스 내 승인된 가게만 리뷰 조회·작성이 가능하며, 리뷰가 변경되면 요약 캐시를 stale로 표시해
- * 불필요한 외부 LLM 호출을 방지한다.
+ * 불필요한 외부 LLM 호출을 방지한다. 외부 LLM 호출은 DB 트랜잭션 밖에서 수행하고, 캐시 저장은
+ * 동시 최초 생성 시에도 PK 충돌 없이 upsert되도록 처리한다.
  */
 @Service
 public class ShopReviewService {
@@ -48,23 +51,29 @@ public class ShopReviewService {
 
     private final ShopDao shopDao;
     private final ShopReviewDao reviewDao;
+    private final MemberDao members;
     private final CampusScope scope;
     private final MarketMember marketMember;
     private final ShopReviewAiAnalyzer analyzer;
+    private final TransactionTemplate transaction;
     private final ObjectMapper json;
 
     public ShopReviewService(
             ShopDao shopDao,
             ShopReviewDao reviewDao,
+            MemberDao members,
             CampusScope scope,
             MarketMember marketMember,
             ShopReviewAiAnalyzer analyzer,
+            TransactionTemplate transaction,
             ObjectMapper json) {
         this.shopDao = shopDao;
         this.reviewDao = reviewDao;
+        this.members = members;
         this.scope = scope;
         this.marketMember = marketMember;
         this.analyzer = analyzer;
+        this.transaction = transaction;
         this.json = json;
     }
 
@@ -80,14 +89,12 @@ public class ShopReviewService {
         return map;
     }
 
-    @Transactional
     public ShopReviewsPayload getShopReviews(Long shopId) {
         Member me = marketMember.current();
         ShopDto shop = requireReadableShop(shopId, me);
         return buildPayload(shop, me, false);
     }
 
-    @Transactional
     public ShopReviewsPayload saveReview(
             Long shopId, Integer rating, List<String> tags, String content) {
         Member me = requireStudent();
@@ -97,51 +104,58 @@ public class ShopReviewService {
         List<String> normalizedTags = normalizeTags(tags);
         String normalizedContent = validateContent(content);
 
-        ShopReviewDto existing = reviewDao.selectByShopAndMember(shopId, me.getId());
-        if (existing == null) {
-            ShopReviewDto created = new ShopReviewDto();
-            created.setShopId(shopId);
-            created.setMemberId(me.getId());
-            created.setAuthorName(me.getName());
-            created.setSchoolName(me.getSchool() == null ? null : me.getSchool().getName());
-            created.setRating(normalizedRating);
-            created.setTagsCsv(joinTags(normalizedTags));
-            created.setContent(normalizedContent);
-            reviewDao.insert(created);
-        } else {
-            existing.setRating(normalizedRating);
-            existing.setTagsCsv(joinTags(normalizedTags));
-            existing.setContent(normalizedContent);
-            reviewDao.update(existing);
-        }
+        transaction.executeWithoutResult(
+                status -> {
+                    members.lockId(me.getId());
+                    ShopReviewDto existing = reviewDao.selectByShopAndMember(shopId, me.getId());
+                    if (existing == null) {
+                        ShopReviewDto created = new ShopReviewDto();
+                        created.setShopId(shopId);
+                        created.setMemberId(me.getId());
+                        created.setAuthorName(me.getName());
+                        created.setSchoolName(
+                                me.getSchool() == null ? null : me.getSchool().getName());
+                        created.setRating(normalizedRating);
+                        created.setTagsCsv(joinTags(normalizedTags));
+                        created.setContent(normalizedContent);
+                        reviewDao.insert(created);
+                    } else {
+                        existing.setRating(normalizedRating);
+                        existing.setTagsCsv(joinTags(normalizedTags));
+                        existing.setContent(normalizedContent);
+                        reviewDao.update(existing);
+                    }
+                    reviewDao.markSummaryStale(shopId);
+                });
 
-        reviewDao.markSummaryStale(shopId);
         return buildPayload(shop, me, false);
     }
 
-    @Transactional
     public ShopReviewsPayload deleteReview(Long shopId, Long reviewId) {
         Member me = requireLogin();
         ShopDto shop = requireReadableShop(shopId, me);
-        ShopReviewDto existing = reviewDao.selectOne(reviewId);
-        if (existing == null || !shopId.equals(existing.getShopId())) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "리뷰를 찾을 수 없습니다.");
-        }
-        if (!me.isAdmin() && !me.getId().equals(existing.getMemberId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "본인이 작성한 리뷰만 삭제할 수 있어요.");
-        }
-        reviewDao.delete(reviewId);
-        reviewDao.markSummaryStale(shopId);
+        transaction.executeWithoutResult(
+                status -> {
+                    ShopReviewDto existing = reviewDao.selectOne(reviewId);
+                    if (existing == null || !shopId.equals(existing.getShopId())) {
+                        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "리뷰를 찾을 수 없습니다.");
+                    }
+                    if (!me.isAdmin() && !me.getId().equals(existing.getMemberId())) {
+                        throw new ResponseStatusException(
+                                HttpStatus.FORBIDDEN, "본인이 작성한 리뷰만 삭제할 수 있어요.");
+                    }
+                    reviewDao.delete(reviewId);
+                    reviewDao.markSummaryStale(shopId);
+                });
         return buildPayload(shop, me, false);
     }
 
-    @Transactional
     public ShopReviewSummaryDto refreshSummary(Long shopId) {
         Member me = requireLogin();
         ShopDto shop = requireReadableShop(shopId, me);
         List<ShopReviewDto> reviews = hydrateReviews(reviewDao.selectByShop(shopId), me);
         if (reviews.isEmpty()) {
-            reviewDao.deleteSummary(shopId);
+            transaction.executeWithoutResult(status -> reviewDao.deleteSummary(shopId));
             return null;
         }
         ShopReviewSummaryRecord existing = reviewDao.selectSummary(shopId);
@@ -154,7 +168,7 @@ public class ShopReviewService {
                         < 0) {
             return toSummaryDto(existing);
         }
-        return analyzeAndCache(shop, reviews, existing != null);
+        return analyzeAndCache(shop, reviews);
     }
 
     private ShopReviewsPayload buildPayload(ShopDto shop, Member me, boolean forceRefresh) {
@@ -172,7 +186,7 @@ public class ShopReviewService {
             ShopDto shop, List<ShopReviewDto> reviews, boolean forceRefresh) {
         Long shopId = shop.getShopId();
         if (reviews.isEmpty()) {
-            reviewDao.deleteSummary(shopId);
+            transaction.executeWithoutResult(status -> reviewDao.deleteSummary(shopId));
             return null;
         }
         ShopReviewSummaryRecord cached = reviewDao.selectSummary(shopId);
@@ -182,11 +196,10 @@ public class ShopReviewService {
                 && cached.getReviewCount() == reviews.size()) {
             return toSummaryDto(cached);
         }
-        return analyzeAndCache(shop, reviews, cached != null);
+        return analyzeAndCache(shop, reviews);
     }
 
-    private ShopReviewSummaryDto analyzeAndCache(
-            ShopDto shop, List<ShopReviewDto> reviews, boolean hasExistingRow) {
+    private ShopReviewSummaryDto analyzeAndCache(ShopDto shop, List<ShopReviewDto> reviews) {
         var result = analyzer.analyze(shop, reviews);
         ShopReviewSummaryRecord record = new ShopReviewSummaryRecord();
         record.setShopId(shop.getShopId());
@@ -201,13 +214,28 @@ public class ShopReviewService {
         record.setModelName(result.modelName());
         record.setStale(false);
 
-        if (hasExistingRow) {
-            reviewDao.updateSummary(record);
-        } else {
-            reviewDao.insertSummary(record);
-        }
-        ShopReviewSummaryRecord saved = reviewDao.selectSummary(shop.getShopId());
+        ShopReviewSummaryRecord saved = upsertSummary(record);
         return toSummaryDto(saved != null ? saved : record);
+    }
+
+    private ShopReviewSummaryRecord upsertSummary(ShopReviewSummaryRecord record) {
+        try {
+            return transaction.execute(
+                    status -> {
+                        if (reviewDao.updateSummary(record) == 0) {
+                            reviewDao.insertSummary(record);
+                        }
+                        ShopReviewSummaryRecord saved = reviewDao.selectSummary(record.getShopId());
+                        return saved != null ? saved : record;
+                    });
+        } catch (DuplicateKeyException race) {
+            return transaction.execute(
+                    status -> {
+                        reviewDao.updateSummary(record);
+                        ShopReviewSummaryRecord saved = reviewDao.selectSummary(record.getShopId());
+                        return saved != null ? saved : record;
+                    });
+        }
     }
 
     private ShopDto requireReadableShop(Long shopId, Member me) {

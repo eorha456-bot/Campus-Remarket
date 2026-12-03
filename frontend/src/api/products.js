@@ -1,6 +1,20 @@
 import { request } from './client.js';
 
 export const CATEGORIES = ['전공서적', '조리·실습복', '제도·자격증', '노트북·디지털'];
+export const MAX_PRODUCT_PHOTO_BYTES = 10 * 1024 * 1024;
+export const ALLOWED_PRODUCT_PHOTO_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+export function uploadProductPhoto(file) {
+  const form = new FormData();
+  form.append('photo', file);
+  return request('/api/products/photos', { method: 'POST', body: form });
+}
 
 export function getProducts() {
   return request('/api/products');

@@ -346,7 +346,7 @@ CREATE TABLE IF NOT EXISTS shop_reviews (
     CONSTRAINT fk_shop_review_member FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
     CONSTRAINT ck_shop_review_rating CHECK (rating BETWEEN 1 AND 5),
     CONSTRAINT uq_shop_review_member UNIQUE (shop_id, member_id),
-    INDEX ix_shop_reviews_shop_time (shop_id, created_at)
+    INDEX ix_shop_reviews_shop_time (shop_id, updated_at, review_id)
 );
 
 CREATE TABLE IF NOT EXISTS shop_review_summaries (

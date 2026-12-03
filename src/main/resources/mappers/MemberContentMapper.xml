@@ -3,6 +3,7 @@
 <mapper namespace="com.campus.remarket.member.dao.MemberContentDao">
   <update id="updatePostAuthor">UPDATE board_posts SET author_name=#{name} WHERE author_member_id=#{memberId}</update>
   <update id="updateCommentAuthor">UPDATE board_comments SET author_name=#{name} WHERE member_id=#{memberId}</update>
+  <update id="updateShopReviewAuthor">UPDATE shop_reviews SET author_name=#{name} WHERE member_id=#{memberId}</update>
   <update id="disableContacts">UPDATE notification_settings SET email=NULL,phone=NULL,sms_enabled=FALSE,email_enabled=FALSE,kakao_enabled=FALSE WHERE member_id=#{memberId}</update>
   <update id="disableDeliveries">UPDATE notification_deliveries SET status='DISABLED' WHERE status='PENDING' AND notification_id IN (SELECT notification_id FROM seller_notifications WHERE seller_member_id=#{memberId})</update>
   <select id="completedSales" resultType="long">SELECT COUNT(*) FROM trade_orders o JOIN sales s ON s.selno=o.selno WHERE s.seller=#{key} AND o.status IN ('COMPLETED','거래완료')</select>

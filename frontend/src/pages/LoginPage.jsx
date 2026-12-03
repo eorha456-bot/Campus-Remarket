@@ -90,6 +90,43 @@ function SchoolCampusBanner({ school }) {
   );
 }
 
+function EyeIcon({ open }) {
+  if (open) {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94" />
+      <path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.35" />
+      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+      <line x1="1" y1="1" x2="23" y2="23" />
+    </svg>
+  );
+}
+
+function PasswordInput({ visible, onToggle, ...inputProps }) {
+  return (
+    <div className="password-input-wrap">
+      <input type={visible ? 'text' : 'password'} {...inputProps} />
+      <button
+        type="button"
+        className="password-toggle"
+        onClick={onToggle}
+        aria-label={visible ? '비밀번호 숨기기' : '비밀번호 보기'}
+        aria-pressed={visible}
+        title={visible ? '비밀번호 숨기기' : '비밀번호 보기'}
+      >
+        <EyeIcon open={visible} />
+      </button>
+    </div>
+  );
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -99,11 +136,13 @@ export default function LoginPage() {
   const [schoolId, setSchoolId] = useState('');
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // Recovery form state
   const [recEmail, setRecEmail] = useState('');
   const [recCode, setRecCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [recMessage, setRecMessage] = useState('');
   const [foundAccount, setFoundAccount] = useState(null);
 
@@ -166,6 +205,8 @@ export default function LoginPage() {
     setMode(nextMode);
     setRecMessage('');
     setFoundAccount(null);
+    setShowPassword(false);
+    setShowNewPassword(false);
   }
 
   function fillDemoAccount(demoRole, demoId) {
@@ -245,17 +286,19 @@ export default function LoginPage() {
                   required
                 />
               </label>
-              <label className="field">
-                비밀번호
-                <input
-                  type="password"
+              <div className="field">
+                <label htmlFor="login-password">비밀번호</label>
+                <PasswordInput
+                  id="login-password"
+                  visible={showPassword}
+                  onToggle={() => setShowPassword((prev) => !prev)}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="비밀번호를 입력해 주세요"
                   autoComplete="current-password"
                   required
                 />
-              </label>
+              </div>
               <button className="button primary wide" type="submit" disabled={signIn.isPending}>
                 {signIn.isPending ? '로그인 중…' : '로그인'}
               </button>
@@ -371,17 +414,20 @@ export default function LoginPage() {
           </label>
 
           {mode === 'resetPw' && (
-            <label className="field">
-              새 비밀번호
-              <input
-                type="password"
+            <div className="field">
+              <label htmlFor="reset-new-password">새 비밀번호</label>
+              <PasswordInput
+                id="reset-new-password"
+                visible={showNewPassword}
+                onToggle={() => setShowNewPassword((prev) => !prev)}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="영문·숫자 포함 8자 이상"
+                autoComplete="new-password"
                 minLength={8}
                 maxLength={64}
               />
-            </label>
+            </div>
           )}
 
           <button

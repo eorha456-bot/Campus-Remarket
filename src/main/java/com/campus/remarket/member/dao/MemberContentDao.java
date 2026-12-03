@@ -16,6 +16,8 @@ public interface MemberContentDao {
 
     int updateCommentAuthor(@Param("name") String name, @Param("memberId") long memberId);
 
+    int updateShopReviewAuthor(@Param("name") String name, @Param("memberId") long memberId);
+
     int disableContacts(@Param("memberId") long memberId);
 
     int disableDeliveries(@Param("memberId") long memberId);

@@ -47,6 +47,8 @@ public interface SchoolDao {
 
     int updateBoardCommentSchoolName(School school);
 
+    int updateShopReviewSchoolName(School school);
+
     default School save(School school) {
         if (school.getId() == null) insert(school);
         else {

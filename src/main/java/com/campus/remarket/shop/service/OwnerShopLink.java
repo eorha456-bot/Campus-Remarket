@@ -130,6 +130,9 @@ public class OwnerShopLink {
      */
     private String savePhoto(MultipartFile photo) {
         if (photo == null || photo.isEmpty()) return null; // 사진은 선택
+        if (photo.getSize() > 5L * 1024 * 1024) {
+            throw new ResponseStatusException(HttpStatus.valueOf(413), "사진은 5MB 이하만 올릴 수 있어요.");
+        }
         String original = photo.getOriginalFilename() == null ? "" : photo.getOriginalFilename();
         String ext =
                 original.contains(".")

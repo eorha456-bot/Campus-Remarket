@@ -344,6 +344,7 @@ public class MemberService {
         m.changeName(checkName(name));
         content.updatePostAuthor(m.getName(), memberId);
         content.updateCommentAuthor(m.getName(), memberId); // 가입 때와 같은 규칙(2~20자)으로 검사
+        content.updateShopReviewAuthor(m.getName(), memberId);
         return members.save(m);
     }
 
@@ -370,6 +371,7 @@ public class MemberService {
         members.save(m);
         content.updatePostAuthor(m.getName(), memberId);
         content.updateCommentAuthor(m.getName(), memberId);
+        content.updateShopReviewAuthor(m.getName(), memberId);
         content.disableContacts(memberId);
         content.disableDeliveries(memberId);
 

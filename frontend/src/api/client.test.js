@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiError, logout, request } from './client.js';
 import { createEvent } from './events.js';
-import { ownsProduct, productInput } from './products.js';
+import { ownsProduct, productInput, uploadProductPhoto } from './products.js';
 import { deleteShopReview, refreshShopReviewSummary, saveShopReview } from './shops.js';
 import { submitReview } from './trades.js';
 
@@ -171,6 +171,29 @@ test('가게 리뷰 저장·삭제·AI 요약 새로고침은 CSRF 토큰과 정
     content: '양이 정말 푸짐해요!',
   });
   assert.equal(mutations[0].options.headers.get('X-Account-CSRF'), 'shop-review-csrf');
+});
+
+test('상품 사진 업로드는 FormData(photo)와 CSRF 토큰을 전송하고 JSON Content-Type을 강제하지 않는다', async (context) => {
+  const calls = [];
+  context.mock.method(globalThis, 'fetch', async (path, options = {}) => {
+    calls.push({ path, options });
+    if (path.endsWith('/csrf')) {
+      return Response.json({ headerName: 'X-Account-CSRF', token: 'photo-csrf' });
+    }
+    return Response.json({ name: 'sample.png', url: '/api/products/photo/sample.png' }, { status: 201 });
+  });
+
+  const blob = new Blob(['fake-png'], { type: 'image/png' });
+  const result = await uploadProductPhoto(blob);
+
+  assert.equal(result.url, '/api/products/photo/sample.png');
+  const upload = calls.find((c) => c.path === '/api/products/photos');
+  assert.ok(upload);
+  assert.equal(upload.options.method, 'POST');
+  assert.ok(upload.options.body instanceof FormData);
+  assert.ok(upload.options.body.get('photo'));
+  assert.equal(upload.options.headers.get('Content-Type'), null);
+  assert.equal(upload.options.headers.get('X-Account-CSRF'), 'photo-csrf');
 });
 
 

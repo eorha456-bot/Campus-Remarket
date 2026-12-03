@@ -139,164 +139,204 @@ export default function MyPage({ session }) {
   if (meQuery.isError) return <ErrorMessage error={meQuery.error} retry={() => meQuery.refetch()} />;
 
   const me = meQuery.data;
+  const emailFullSpan = isStudent || Boolean(me.businessNo);
 
   return (
-    <div className="form-page stack-gap">
-      <div className="page-heading">
+    <div className="settings-page">
+      <div className="settings-header">
         <div>
           <span className="eyebrow">ACCOUNT SETTINGS</span>
           <h1>계정 설정</h1>
-          <p className="muted">{me.name}님 ({roleLabel(me.role)}{me.schoolName ? ` · ${me.schoolName}` : ''})</p>
+          <p className="muted">{me.name}님 · {roleLabel(me.role)}{me.schoolName ? ` · ${me.schoolName}` : ''}</p>
         </div>
-        {isStudent && <Link className="button" to="/profile">내 프로필 보기 ↗</Link>}
+        {isStudent && <Link className="button small" to="/profile">내 프로필 보기 ↗</Link>}
       </div>
 
-      {notice && <p className="success-message" role="status">{notice}</p>}
+      {notice && <p className="success-message settings-notice" role="status">{notice}</p>}
 
-      <section className="panel stack-gap">
-        <h2>기본 정보</h2>
-        <dl className="product-facts">
-          <div><dt>아이디</dt><dd>{me.loginId}</dd></div>
-          <div><dt>역할</dt><dd>{roleLabel(me.role)}</dd></div>
-          {!isStudent && <div><dt>이름</dt><dd>{me.name || '-'}</dd></div>}
-          <div><dt>이메일</dt><dd>{me.email || '-'}</dd></div>
-          {me.businessNo && <div><dt>사업자번호</dt><dd>{me.businessNo}</dd></div>}
-        </dl>
-        {isStudent && (
-          <div className="inline-form-row">
-            <label className="field" style={{ flex: 1 }}>
-              이름
-              <input value={name} minLength={2} maxLength={20} onChange={(e) => setName(e.target.value)} />
-            </label>
-            <button type="button" className="button" disabled={name.trim().length < 2 || saveName.isPending} onClick={() => saveName.mutate()}>
-              이름 저장
-            </button>
+      <div className="settings-grid">
+        <section className="panel settings-card">
+          <div className="settings-card-head">
+            <h2>기본 정보</h2>
           </div>
-        )}
-        <div className="inline-form-row">
-          <label className="field" style={{ flex: 1 }}>
-            연락처
-            <input value={phone} maxLength={20} onChange={(e) => setPhone(e.target.value)} placeholder="010-1234-5678" />
-          </label>
-          <button type="button" className="button" disabled={!phone.trim() || savePhone.isPending} onClick={() => savePhone.mutate()}>
-            연락처 저장
-          </button>
-        </div>
-        {isStudent && (
-          <div className="inline-form-row">
-            <label className="field" style={{ flex: 1 }}>
-              재학 상태
-              <select value={studentStatus} onChange={(e) => setStudentStatus(e.target.value)}>
-                <option value="ENROLLED">재학생</option>
-                <option value="GRADUATED">졸업생</option>
-              </select>
-            </label>
-            <button type="button" className="button" disabled={saveStatus.isPending} onClick={() => saveStatus.mutate()}>상태 저장</button>
-          </div>
-        )}
-        {!isStudent && (
-          <p className="muted" style={{ fontSize: 13 }}>
-            사장님·매니저·관리자 계정의 이름 변경 및 탈퇴 처리는 운영 관리자 문의를 통해 진행해요.
-          </p>
-        )}
-        {saveName.isError && <ErrorMessage error={saveName.error} />}
-        {savePhone.isError && <ErrorMessage error={savePhone.error} />}
-        {saveStatus.isError && <ErrorMessage error={saveStatus.error} />}
-      </section>
-
-      {isStudent && (
-        <section className="panel stack-gap">
-          <h2>거래 예약 알림 설정</h2>
-          <p className="muted">예약이 잡히면 선택한 채널로 알림을 준비합니다.</p>
-          {notifQuery.data && notifQuery.data.deliveryEnabled === false && (
-            <div className="info-box">
-              현재 서버에 외부 문자·카카오 발송 연동이 비활성화되어 있어 알림 이력은 앱 내 <strong>거래·알림</strong> 화면에서 확인할 수 있어요.
+          <dl className="settings-facts">
+            <div><dt>아이디</dt><dd>{me.loginId}</dd></div>
+            <div><dt>역할</dt><dd>{roleLabel(me.role)}</dd></div>
+            {!isStudent && <div><dt>이름</dt><dd>{me.name || '-'}</dd></div>}
+            {me.businessNo && <div><dt>사업자번호</dt><dd>{me.businessNo}</dd></div>}
+            <div className={emailFullSpan ? 'full' : ''}>
+              <dt>이메일</dt>
+              <dd>{me.email || '-'}</dd>
             </div>
+          </dl>
+
+          <div className="settings-fields">
+            {isStudent && (
+              <div className="settings-inline-row">
+                <label className="field">
+                  이름
+                  <input value={name} minLength={2} maxLength={20} onChange={(e) => setName(e.target.value)} />
+                </label>
+                <button type="button" className="button small" disabled={name.trim().length < 2 || saveName.isPending} onClick={() => saveName.mutate()}>
+                  이름 저장
+                </button>
+              </div>
+            )}
+            <div className="settings-inline-row">
+              <label className="field">
+                연락처
+                <input value={phone} maxLength={20} onChange={(e) => setPhone(e.target.value)} placeholder="010-1234-5678" />
+              </label>
+              <button type="button" className="button small" disabled={!phone.trim() || savePhone.isPending} onClick={() => savePhone.mutate()}>
+                연락처 저장
+              </button>
+            </div>
+            {isStudent && (
+              <div className="settings-inline-row">
+                <label className="field">
+                  재학 상태
+                  <select value={studentStatus} onChange={(e) => setStudentStatus(e.target.value)}>
+                    <option value="ENROLLED">재학생</option>
+                    <option value="GRADUATED">졸업생</option>
+                  </select>
+                </label>
+                <button type="button" className="button small" disabled={saveStatus.isPending} onClick={() => saveStatus.mutate()}>
+                  상태 저장
+                </button>
+              </div>
+            )}
+          </div>
+
+          {!isStudent && (
+            <p className="muted settings-note">
+              사장님·매니저·관리자 계정의 이름 변경 및 탈퇴 처리는 운영 관리자 문의를 통해 진행해요.
+            </p>
           )}
-          <div className="form-grid">
-            <label className="field">알림 이메일<input type="email" value={notif.email} onChange={(e) => setNotif({ ...notif, email: e.target.value })} /></label>
-            <label className="field">알림 전화번호<input maxLength={20} value={notif.phone} onChange={(e) => setNotif({ ...notif, phone: e.target.value })} /></label>
-          </div>
-          <div className="checkbox-group">
-            <label><input type="checkbox" checked={notif.emailEnabled} onChange={(e) => setNotif({ ...notif, emailEnabled: e.target.checked })} /> 이메일</label>
-            <label><input type="checkbox" checked={notif.smsEnabled} onChange={(e) => setNotif({ ...notif, smsEnabled: e.target.checked })} /> 문자(SMS)</label>
-            <label><input type="checkbox" checked={notif.kakaoEnabled} onChange={(e) => setNotif({ ...notif, kakaoEnabled: e.target.checked })} /> 카카오 알림톡</label>
-          </div>
-          <div className="form-actions">
-            <button type="button" className="button primary" disabled={saveNotif.isPending} onClick={() => saveNotif.mutate()}>알림 설정 저장</button>
-          </div>
-          {saveNotif.isError && <ErrorMessage error={saveNotif.error} />}
+          {saveName.isError && <ErrorMessage error={saveName.error} />}
+          {savePhone.isError && <ErrorMessage error={savePhone.error} />}
+          {saveStatus.isError && <ErrorMessage error={saveStatus.error} />}
         </section>
-      )}
 
-      <form className="panel stack-gap" onSubmit={submitPasswordChange}>
-        <h2>비밀번호 변경</h2>
-        <p className="muted">비밀번호를 변경하면 보안을 위해 모든 기존 로그인 세션이 즉시 로그아웃됩니다.</p>
-        <label className="field">
-          현재 비밀번호
-          <input type="password" required value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} />
-        </label>
-        <div className="form-grid">
-          <label className="field">
-            새 비밀번호
-            <input
-              type="password"
-              required
-              minLength={8}
-              maxLength={64}
-              value={newPassword}
-              onChange={(e) => { setNewPassword(e.target.value); setPwError(''); }}
-              placeholder="영문·숫자 포함 8자 이상"
-            />
-          </label>
-          <label className="field">
-            새 비밀번호 확인
-            <input
-              type="password"
-              required
-              minLength={8}
-              maxLength={64}
-              value={confirmPassword}
-              onChange={(e) => { setConfirmPassword(e.target.value); setPwError(''); }}
-              placeholder="새 비밀번호를 한 번 더 입력"
-            />
-          </label>
-        </div>
-        <div className="form-actions">
-          <button type="submit" className="button primary" disabled={!oldPassword || !newPassword || !confirmPassword || savePw.isPending}>
-            {savePw.isPending ? '변경 중…' : '비밀번호 변경'}
-          </button>
-        </div>
-        {pwError && <p className="error-message" role="alert">{pwError}</p>}
-        {savePw.isError && <ErrorMessage error={savePw.error} />}
-      </form>
+        {isStudent && (
+          <section className="panel settings-card">
+            <div className="settings-card-head">
+              <h2>거래 예약 알림 설정</h2>
+              <p className="muted">예약이 잡히면 선택한 채널로 알림을 준비합니다.</p>
+            </div>
+            {notifQuery.data && notifQuery.data.deliveryEnabled === false && (
+              <div className="info-box settings-info-box">
+                현재 외부 문자·카카오 발송 연동이 비활성화되어 있어 알림 이력은 앱 내 <strong>거래·알림</strong>에서 확인할 수 있어요.
+              </div>
+            )}
+            <div className="settings-fields">
+              <label className="field">
+                알림 이메일
+                <input type="email" value={notif.email} onChange={(e) => setNotif({ ...notif, email: e.target.value })} placeholder="example@campus.ac.kr" />
+              </label>
+              <label className="field">
+                알림 전화번호
+                <input maxLength={20} value={notif.phone} onChange={(e) => setNotif({ ...notif, phone: e.target.value })} placeholder="010-1234-5678" />
+              </label>
+              <div className="field">
+                <span>수신 채널</span>
+                <div className="channel-check-group">
+                  <label className={`channel-check ${notif.emailEnabled ? 'checked' : ''}`}>
+                    <input type="checkbox" checked={notif.emailEnabled} onChange={(e) => setNotif({ ...notif, emailEnabled: e.target.checked })} />
+                    <span>이메일</span>
+                  </label>
+                  <label className={`channel-check ${notif.smsEnabled ? 'checked' : ''}`}>
+                    <input type="checkbox" checked={notif.smsEnabled} onChange={(e) => setNotif({ ...notif, smsEnabled: e.target.checked })} />
+                    <span>문자(SMS)</span>
+                  </label>
+                  <label className={`channel-check ${notif.kakaoEnabled ? 'checked' : ''}`}>
+                    <input type="checkbox" checked={notif.kakaoEnabled} onChange={(e) => setNotif({ ...notif, kakaoEnabled: e.target.checked })} />
+                    <span>카카오 알림톡</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div className="settings-actions">
+              <button type="button" className="button small primary" disabled={saveNotif.isPending} onClick={() => saveNotif.mutate()}>
+                {saveNotif.isPending ? '저장 중…' : '알림 설정 저장'}
+              </button>
+            </div>
+            {saveNotif.isError && <ErrorMessage error={saveNotif.error} />}
+          </section>
+        )}
 
-      {isStudent && (
-        <section className="panel stack-gap">
-          <h2>회원 탈퇴</h2>
-          <p className="muted">탈퇴하면 계정이 비활성화되며 다시 로그인할 수 없어요.</p>
-          <label className="checkbox-group">
-            <span>
-              <input type="checkbox" checked={withdrawConsent} onChange={(e) => setWithdrawConsent(e.target.checked)} />{' '}
-              탈퇴 후 계정 복구가 불가능함을 확인했어요.
-            </span>
-          </label>
-          <div className="inline-form-row">
-            <label className="field" style={{ flex: 1 }}>
-              비밀번호 확인
-              <input type="password" value={withdrawPw} onChange={(e) => setWithdrawPw(e.target.value)} placeholder="현재 비밀번호 입력" />
+        <form className={`panel settings-card ${isStudent ? 'settings-card-wide' : ''}`} onSubmit={submitPasswordChange}>
+          <div className="settings-card-head">
+            <h2>비밀번호 변경</h2>
+            <p className="muted">변경 시 보안을 위해 모든 기존 로그인 세션이 즉시 로그아웃됩니다.</p>
+          </div>
+          <div className={isStudent ? 'settings-pw-grid' : 'settings-fields'}>
+            <label className="field">
+              현재 비밀번호
+              <input type="password" required value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} placeholder="현재 비밀번호 입력" />
             </label>
-            <button
-              type="button"
-              className="button danger"
-              disabled={!withdrawConsent || !withdrawPw || doWithdraw.isPending}
-              onClick={submitWithdraw}
-            >
-              {doWithdraw.isPending ? '처리 중…' : '회원 탈퇴'}
+            <label className="field">
+              새 비밀번호
+              <input
+                type="password"
+                required
+                minLength={8}
+                maxLength={64}
+                value={newPassword}
+                onChange={(e) => { setNewPassword(e.target.value); setPwError(''); }}
+                placeholder="영문·숫자 포함 8자 이상"
+              />
+            </label>
+            <label className="field">
+              새 비밀번호 확인
+              <input
+                type="password"
+                required
+                minLength={8}
+                maxLength={64}
+                value={confirmPassword}
+                onChange={(e) => { setConfirmPassword(e.target.value); setPwError(''); }}
+                placeholder="새 비밀번호 한 번 더 입력"
+              />
+            </label>
+          </div>
+          <div className="settings-actions">
+            <button type="submit" className="button small primary" disabled={!oldPassword || !newPassword || !confirmPassword || savePw.isPending}>
+              {savePw.isPending ? '변경 중…' : '비밀번호 변경'}
             </button>
           </div>
-          {doWithdraw.isError && <ErrorMessage error={doWithdraw.error} />}
-        </section>
+          {pwError && <p className="error-message settings-error" role="alert">{pwError}</p>}
+          {savePw.isError && <ErrorMessage error={savePw.error} />}
+        </form>
+      </div>
+
+      {isStudent && (
+        <details className="panel settings-danger-details">
+          <summary>
+            <span>회원 탈퇴</span>
+            <small className="muted">계정을 영구적으로 비활성화합니다</small>
+          </summary>
+          <div className="settings-danger-body">
+            <label className="settings-consent-check">
+              <input type="checkbox" checked={withdrawConsent} onChange={(e) => setWithdrawConsent(e.target.checked)} />
+              <span>탈퇴 후 계정 복구가 불가능함을 확인했어요.</span>
+            </label>
+            <div className="settings-inline-row">
+              <label className="field">
+                비밀번호 확인
+                <input type="password" value={withdrawPw} onChange={(e) => setWithdrawPw(e.target.value)} placeholder="현재 비밀번호 입력" />
+              </label>
+              <button
+                type="button"
+                className="button small danger"
+                disabled={!withdrawConsent || !withdrawPw || doWithdraw.isPending}
+                onClick={submitWithdraw}
+              >
+                {doWithdraw.isPending ? '처리 중…' : '회원 탈퇴'}
+              </button>
+            </div>
+            {doWithdraw.isError && <ErrorMessage error={doWithdraw.error} />}
+          </div>
+        </details>
       )}
     </div>
   );

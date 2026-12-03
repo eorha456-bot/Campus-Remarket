@@ -20,4 +20,5 @@
   <select id="countUsages" resultType="long">SELECT (SELECT COUNT(*) FROM member WHERE school_id=#{id})+(SELECT COUNT(*) FROM sales WHERE school_id=#{id})+(SELECT COUNT(*) FROM board_posts WHERE school_id=#{id})+(SELECT COUNT(*) FROM shops WHERE school_id=#{id})+(SELECT COUNT(*) FROM student_campus_events WHERE school_id=#{id})</select>
   <update id="updateBoardSchoolName">UPDATE board_posts SET school_name=#{name} WHERE school_id=#{id}</update>
   <update id="updateBoardCommentSchoolName">UPDATE board_comments SET school_name=#{name} WHERE member_id IN (SELECT id FROM member WHERE school_id=#{id})</update>
+  <update id="updateShopReviewSchoolName">UPDATE shop_reviews SET school_name=#{name} WHERE member_id IN (SELECT id FROM member WHERE school_id=#{id})</update>
 </mapper>

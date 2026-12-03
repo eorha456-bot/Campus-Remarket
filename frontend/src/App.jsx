@@ -142,7 +142,6 @@ export default function App() {
       <footer className="site-footer container">
         <b>campus re:market</b>
         <span>다시 쓰는 우리의 캠퍼스</span>
-        <a href="/sales/selectAll">기존 HTML 화면 ↗</a>
       </footer>
     </>
   );
