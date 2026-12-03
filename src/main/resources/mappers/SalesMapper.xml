@@ -74,7 +74,38 @@
         AND (bumped_at IS NULL OR bumped_at &lt;= TIMESTAMPADD(HOUR,-24,CURRENT_TIMESTAMP))
     </update>
     <update id="statusUpdate">UPDATE sales SET status=#{status} WHERE selno=#{selno}</update>
-    <select id="orderCount" resultType="int">SELECT COUNT(*) FROM trade_orders WHERE selno=#{selno}</select>
+    <select id="countReservedOrders" resultType="int">
+        SELECT COUNT(*) FROM trade_orders WHERE selno=#{selno} AND status='RESERVED'
+    </select>
+    <select id="countCompletedOrReviewedOrders" resultType="int">
+        SELECT COUNT(*) FROM trade_orders o
+        WHERE o.selno=#{selno}
+          AND (
+            o.status &lt;&gt; 'CANCELED'
+            OR EXISTS (SELECT 1 FROM manner_ratings r WHERE r.order_id = o.order_id)
+            OR EXISTS (SELECT 1 FROM trade_reviews tr WHERE tr.order_id = o.order_id)
+          )
+    </select>
+    <delete id="deleteNotificationDeliveriesBySale">
+        DELETE FROM notification_deliveries
+        WHERE notification_id IN (
+            SELECT notification_id FROM seller_notifications
+            WHERE sale_id=#{selno}
+               OR order_id IN (SELECT order_id FROM trade_orders WHERE selno=#{selno})
+        )
+    </delete>
+    <delete id="deleteSellerNotificationsBySale">
+        DELETE FROM seller_notifications
+        WHERE sale_id=#{selno}
+           OR order_id IN (SELECT order_id FROM trade_orders WHERE selno=#{selno})
+    </delete>
+    <delete id="deleteReservationRequestsBySale">
+        DELETE FROM reservation_requests
+        WHERE order_id IN (SELECT order_id FROM trade_orders WHERE selno=#{selno})
+    </delete>
+    <delete id="deleteCanceledOrdersBySale">
+        DELETE FROM trade_orders WHERE selno=#{selno} AND status='CANCELED'
+    </delete>
     <select id="lockSale" resultType="long">SELECT selno FROM sales WHERE selno=#{selno} FOR UPDATE</select>
     <select id="countPhotoReferences" resultType="int">
         SELECT COUNT(*) FROM sales WHERE photo1=#{url} OR photo2=#{url} OR photo3=#{url}

@@ -162,14 +162,24 @@ public class SalesService {
     }
 
     /**
-     * 거래 기록이 없는 상품만 삭제한다. 예약·후기의 참조를 끊지 않도록 기록이 있으면 거부한다.
+     * 진행 중인 예약이나 완료된 거래·후기가 없는 상품만 삭제한다.
+     * 취소된(CANCELED) 예약 이력만 남은 판매글은 관련 알림·예약 멱등키·취소 주문을 FK 순서대로 정리한 뒤 삭제한다.
      */
     @Transactional
     public void delete(Long id) {
         dao.lockSale(id);
         var existing = selectOne(id);
-        if (dao.orderCount(id) > 0) throw new IllegalStateException("거래 기록이 있는 글은 삭제할 수 없습니다.");
+        if (dao.countReservedOrders(id) > 0 || "예약중".equals(existing.getStatus())) {
+            throw new IllegalStateException("진행 중인 거래 예약이 있어요. 먼저 예약을 취소한 뒤 삭제해 주세요.");
+        }
+        if (dao.countCompletedOrReviewedOrders(id) > 0 || "거래완료".equals(existing.getStatus())) {
+            throw new IllegalStateException("거래 완료된 판매글은 거래·매너 후기 기록 보존을 위해 삭제할 수 없어요.");
+        }
         Set<String> removedPhotos = collectPhotos(existing);
+        dao.deleteNotificationDeliveriesBySale(id);
+        dao.deleteSellerNotificationsBySale(id);
+        dao.deleteReservationRequestsBySale(id);
+        dao.deleteCanceledOrdersBySale(id);
         engagement.deleteTarget("SALE", id);
         dao.delete(id);
         schedulePhotoCleanup(removedPhotos);

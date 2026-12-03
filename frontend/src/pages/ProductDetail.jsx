@@ -63,7 +63,12 @@ export default function ProductDetail({ session }) {
   const remove = useMutation({
     mutationFn: () => deleteProduct(id),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['products'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['products'] }),
+        queryClient.invalidateQueries({ queryKey: ['trades'] }),
+        queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+        queryClient.invalidateQueries({ queryKey: ['freetime-matches'] }),
+      ]);
       queryClient.removeQueries({ queryKey: ['product'] });
       navigate('/', { replace: true });
     },
@@ -115,7 +120,10 @@ export default function ProductDetail({ session }) {
   const canReserve = isStudent && !mine && item.status === '판매중';
   const discountActive = isDiscountActive(item);
   const bumpCooldownHours = getBumpCooldownHours(item);
-  const canDelete = item.status === '판매중' && Number(item.orderCount || 0) === 0;
+  const canDelete = item.status === '판매중';
+  const deleteDisabledReason = item.status === '예약중'
+    ? '진행 중인 거래 예약이 있어요. 먼저 예약을 취소한 뒤 삭제해 주세요.'
+    : '거래 완료된 판매글은 거래·매너 후기 기록 보존을 위해 삭제할 수 없어요.';
   const rateNum = Math.min(99, Math.max(1, Number(discountRate) || 0));
   const previewPrice = Math.max(0, Math.floor((Number(item.oprice || 0) * (100 - rateNum)) / 100));
   const placePresets = [...new Set([item.location, '학교 정문', '중앙도서관 앞', '학생회관 앞'].filter(Boolean))];
@@ -268,7 +276,7 @@ export default function ProductDetail({ session }) {
                   type="button"
                   className="button danger"
                   disabled={!canDelete}
-                  title={canDelete ? '판매글 삭제' : '거래 이력이 있거나 판매중이 아닌 글은 삭제할 수 없어요.'}
+                  title={canDelete ? '판매글 삭제' : deleteDisabledReason}
                   onClick={() => setConfirmDelete(true)}
                 >
                   삭제하기
@@ -287,7 +295,7 @@ export default function ProductDetail({ session }) {
 
           {mine && !canDelete && (
             <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>
-              예약·거래 이력이 있는 판매글은 기록 보존을 위해 삭제할 수 없어요.
+              {deleteDisabledReason}
             </p>
           )}
 

@@ -8,7 +8,7 @@
 ![React](https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=flat-square&logo=mysql&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-144%20Passed%20%2B%205%20E2E-24654f?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-146%20Passed%20%2B%205%20E2E-24654f?style=flat-square)
 
 학생 중고거래(**공강 시간 매칭 & 원클릭 직거래 예약**, 24시간 타임 할인, 매너온도), 학교 일정·커뮤니티, 주변 가게(AI 리뷰 요약), 사장·매니저 센터, 관리자 센터를 **단일 Spring Boot + React 19 통합 앱**으로 제공합니다.
 
@@ -34,7 +34,7 @@
 | --- | --- | --- |
 | **🕒 공강 시간 매칭 & 원클릭 예약** | 개인 공강 시간표(`월~금`, `09~17시`) 설정, **`🕒 공강 겹치는 상품만`** 필터·배지, 상품 상세 겹치는 공강 클릭 시 약속 시간 자동 입력, 판매글별 **원클릭 공강 예약 ON/OFF** 체크박스(기본 ON) | `(day_of_week, hour_slot)` 복합 인덱스 단일 조인으로 N+1 제거, 연속 슬롯 병합(`화 13:00~15:00`), `SchemaIntegrityMigration` 멱등 운영 DB 컬럼 보강 |
 | **📸 상품 사진 업로드 & 영구 정리** | 모바일 카메라 촬영 및 앨범 선택 업로드(장당 **10MB 미만**, `jpg/png/webp/gif`), 최대 3장 미리보기·대표 사진 지정 | `TransactionSynchronization.afterCommit()`으로 DB 커밋 확정 후에만 참조 0건 파일 삭제 + `ProductPhotoCleanupJob` 24시간 주기 고아 파일 자동 정리 |
-| **🛒 중고거래 · 타임할인 · 매너온도** | 같은 학교 범위(`CampusScope`) 판매글 CRUD, 24시간 타임 할인, 24시간 쿨다운 끌어올리기, 멱등성 키 기반 직거래 예약·완료·취소, 매너온도(`36.5°C`)·후기, 예약 알림(Outbox) | `sale_listing` 뷰 실시간 할인가 계산, 동시 예약·가격 변경 잠금(`SELECT ... FOR UPDATE`), 계정·평가 전용 CSRF 분리 검증 |
+| **🛒 중고거래 · 타임할인 · 매너온도** | 같은 학교 범위(`CampusScope`) 판매글 CRUD(예약 취소 이력만 남은 글은 안전 삭제, 진행 중 예약·거래 완료 글은 보호), 24시간 타임 할인, 24시간 쿨다운 끌어올리기, 멱등성 키 기반 직거래 예약·완료·취소, 매너온도(`36.5°C`)·후기, 예약 알림(Outbox) | `sale_listing` 뷰 실시간 할인가 계산, 동시 예약·가격 변경·삭제 행 잠금(`SELECT ... FOR UPDATE`), 취소 주문 연관 FK 역순 정리, 계정·평가 전용 CSRF 분리 검증 |
 | **🏪 주변 가게 · AI 리뷰 요약** | 캠퍼스별 가게 탐색, 실시간 영업상태·학생 할인 혜택, 학생 리뷰 작성 및 **AI 리뷰 요약** | 외부 LLM(Gemini/OpenAI) 호출을 DB 트랜잭션 밖으로 분리해 커넥션 점유 차단, API 키 미설정 시 로컬 규칙 분석기 자동 폴백 |
 | **🏫 캠퍼스 생활 · 다중 포털** | 학교별 학사일정 달력·커뮤니티·좋아요/북마크, 사장·매니저 센터(가게 정보·영업상태·변경 이력), 관리자 센터(학교·가게 심사·업종 카탈로그·계정 관리) | React 19 SPA(`ErrorBoundary` + `React.lazy` 코드 스플리팅)와 세션·RBAC 권한 분리(`STUDENT` / `OWNER` / `MANAGER` / `ADMIN`) |
 
@@ -48,7 +48,7 @@
 | **Frontend** | React 19.3, Vite 8.3, React Router 7 (`HashRouter`), TanStack Query 5 |
 | **Database** | MySQL 8.4 (운영 · Docker), H2 MySQL Mode (로컬 `demo` · 자동화 테스트) |
 | **Infra & Deploy** | Docker Multi-stage Build (`node:24-alpine` → `temurin:25-jdk` → `temurin:25-jre`), Railway (MySQL + 영구 볼륨), Caddy 2 (선택 HTTPS) |
-| **Testing** | JUnit 5 (30개 스위트, **129건**), Node `node:test` (**15건**), Playwright E2E (**5건**) |
+| **Testing** | JUnit 5 (31개 스위트, **131건**), Node `node:test` (**15건**), Playwright E2E (**5건**) |
 
 ---
 
@@ -394,7 +394,7 @@ WHERE @admin_hash REGEXP '^[$]2[aby][$][0-9]{2}[$][./A-Za-z0-9]{53}$';
 ## ✅ 자동화 테스트 및 검증
 
 ```powershell
-# 전체 검증 (JUnit 129건 + 프론트엔드 단위 테스트 15건 + Vite 번들 + bootJar)
+# 전체 검증 (JUnit 131건 + 프론트엔드 단위 테스트 15건 + Vite 번들 + bootJar)
 .\gradlew.bat check bootJar
 
 # 프론트엔드 단위 테스트만 빠르게 실행
@@ -403,11 +403,12 @@ npm --prefix frontend test
 # 주요 도메인 통합 테스트 개별 실행 예시
 .\gradlew.bat test --tests com.campus.remarket.FreeTimeMatchingTests
 .\gradlew.bat test --tests com.campus.remarket.ProductPhotoUploadTests
+.\gradlew.bat test --tests com.campus.remarket.SaleDeletionPolicyTests
 ```
 
 | 테스트 계층 | 스위트 / 건수 | 주요 검증 범위 |
 | --- | --- | --- |
-| **백엔드 JUnit 5 (H2)** | **30 suites · 129 tests** | 보안/CSRF/RBAC, 공강 매칭·ON/OFF·원클릭 예약, 사진 업로드·`afterCommit` 삭제·24h 고아 정리, 가게 리뷰 동시성·AI 요약, 멱등 스키마 마이그레이션, 시연 시드 |
+| **백엔드 JUnit 5 (H2)** | **31 suites · 131 tests** | 보안/CSRF/RBAC, 공강 매칭·ON/OFF·원클릭 예약, 사진 업로드·`afterCommit` 삭제·24h 고아 정리, 취소 예약 판매글 삭제·FK 정리, 가게 리뷰 동시성·AI 요약, 멱등 스키마 마이그레이션, 시연 시드 |
 | **프론트엔드 `node:test`** | **15 tests** | API CSRF 자동 첨부, FormData 사진 업로드, 공강 저장·매칭 API, `productInput` ON/OFF 보존 |
 | **Playwright E2E (`e2e/`)** | **5 specs** | 실제 브라우저 기반 학생/사장/관리자 핵심 시나리오 ([React 실행·검증 문서](docs/React-실행.md)) |
 

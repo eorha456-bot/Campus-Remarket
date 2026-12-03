@@ -164,4 +164,44 @@ class MyBatisFlowTests {
     void exposureOrderMatchesPolicy() {
         assertEquals(java.util.List.of(8L, 7L, 6L, 5L, 4L, 3L, 2L, 1L), sales.selectAll().stream().map(SalesDto::getSelno).toList());
     }
+
+    @Test
+    void canceledReservationAllowsSaleDeletionWhileCompletedBlocksIt() {
+        var cancelable = new SalesDto();
+        cancelable.setSeller("student");
+        cancelable.setCategory("전공서적");
+        cancelable.setName("예약 취소 후 삭제 가능 상품");
+        cancelable.setOprice(15000);
+        sales.insert(cancelable);
+
+        var order = new TradeDto();
+        order.setSelno(cancelable.getSelno());
+        order.setBuyer("buyer");
+        trades.insert(order);
+
+        var reservedErr = assertThrows(IllegalStateException.class, () -> sales.delete(cancelable.getSelno()));
+        assertTrue(reservedErr.getMessage().contains("예약을 취소"), reservedErr.getMessage());
+
+        trades.cancel(order.getOrderId());
+        assertDoesNotThrow(() -> sales.delete(cancelable.getSelno()));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM sales WHERE selno=?", Integer.class, cancelable.getSelno()));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM trade_orders WHERE selno=?", Integer.class, cancelable.getSelno()));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM seller_notifications WHERE sale_id=?", Integer.class, cancelable.getSelno()));
+
+        var completed = new SalesDto();
+        completed.setSeller("student");
+        completed.setCategory("전공서적");
+        completed.setName("거래 완료 후 삭제 불가 상품");
+        completed.setOprice(20000);
+        sales.insert(completed);
+
+        var doneOrder = new TradeDto();
+        doneOrder.setSelno(completed.getSelno());
+        doneOrder.setBuyer("buyer");
+        trades.insert(doneOrder);
+        trades.complete(doneOrder.getOrderId());
+
+        var completedErr = assertThrows(IllegalStateException.class, () -> sales.delete(completed.getSelno()));
+        assertTrue(completedErr.getMessage().contains("거래 완료"), completedErr.getMessage());
+    }
 }

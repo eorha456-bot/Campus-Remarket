@@ -38,7 +38,17 @@ public interface SalesDao {
 
     Long lockSale(@Param("selno") Long selno);
 
-    int orderCount(@Param("selno") Long selno);
+    int countReservedOrders(@Param("selno") Long selno);
+
+    int countCompletedOrReviewedOrders(@Param("selno") Long selno);
+
+    int deleteNotificationDeliveriesBySale(@Param("selno") Long selno);
+
+    int deleteSellerNotificationsBySale(@Param("selno") Long selno);
+
+    int deleteReservationRequestsBySale(@Param("selno") Long selno);
+
+    int deleteCanceledOrdersBySale(@Param("selno") Long selno);
 
     int countPhotoReferences(@Param("url") String url);
 
