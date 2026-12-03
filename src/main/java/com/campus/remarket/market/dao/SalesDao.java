@@ -39,4 +39,8 @@ public interface SalesDao {
     Long lockSale(@Param("selno") Long selno);
 
     int orderCount(@Param("selno") Long selno);
+
+    int countPhotoReferences(@Param("url") String url);
+
+    List<String> findAllReferencedProductPhotos();
 }

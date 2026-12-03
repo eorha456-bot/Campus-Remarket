@@ -75,4 +75,14 @@
     <update id="statusUpdate">UPDATE sales SET status=#{status} WHERE selno=#{selno}</update>
     <select id="orderCount" resultType="int">SELECT COUNT(*) FROM trade_orders WHERE selno=#{selno}</select>
     <select id="lockSale" resultType="long">SELECT selno FROM sales WHERE selno=#{selno} FOR UPDATE</select>
+    <select id="countPhotoReferences" resultType="int">
+        SELECT COUNT(*) FROM sales WHERE photo1=#{url} OR photo2=#{url} OR photo3=#{url}
+    </select>
+    <select id="findAllReferencedProductPhotos" resultType="string">
+        SELECT photo1 FROM sales WHERE photo1 LIKE '/api/products/photo/%'
+        UNION
+        SELECT photo2 FROM sales WHERE photo2 LIKE '/api/products/photo/%'
+        UNION
+        SELECT photo3 FROM sales WHERE photo3 LIKE '/api/products/photo/%'
+    </select>
 </mapper>

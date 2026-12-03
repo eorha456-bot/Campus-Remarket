@@ -1,5 +1,6 @@
 package com.campus.remarket;
 
+import com.campus.remarket.market.service.ProductPhotoCleanupJob;
 import com.campus.remarket.market.service.ProductPhotos;
 
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.UUID;
 
@@ -37,6 +44,7 @@ class ProductPhotoUploadTests {
 
     @LocalServerPort int port;
     @Autowired ProductPhotos productPhotos;
+    @Autowired ProductPhotoCleanupJob cleanupJob;
 
     final JsonMapper json = JsonMapper.builder().build();
 
@@ -241,5 +249,134 @@ class ProductPhotoUploadTests {
 
         // 7. 경로 조작 파일명 차단
         assertNull(productPhotos.load("../secret.png"));
+        assertFalse(productPhotos.deleteByUrl("/preview/images/products/01-algorithm-books.jpg"));
+    }
+
+    private int photoStatus(HttpClient client, String photoUrl) throws Exception {
+        return client.send(
+                        HttpRequest.newBuilder(url(photoUrl)).GET().build(),
+                        HttpResponse.BodyHandlers.discarding())
+                .statusCode();
+    }
+
+    private String uploadPngAndGetUrl(HttpClient student, String csrf, String filename)
+            throws Exception {
+        var res = uploadPhoto(student, PNG_1X1, filename, "image/png", csrf);
+        assertEquals(201, res.statusCode(), res.body());
+        return json.readTree(res.body()).get("url").asText();
+    }
+
+    @Test
+    void deletingOrUpdatingListingAndOrphanJobCleanUpUnreferencedProductPhotos() throws Exception {
+        var guest = browser();
+        var student = loginStudent("인하대학교", "20261234");
+        String csrf = fetchCsrf(student);
+
+        // 1. 판매글 수정 시 제거된 사진 파일은 커밋 후 삭제되고, 유지된 사진은 보존된다
+        String keptUrl = uploadPngAndGetUrl(student, csrf, "kept.png");
+        String removedUrl = uploadPngAndGetUrl(student, csrf, "removed.png");
+        JsonNode listing =
+                sendJson(
+                        student,
+                        "POST",
+                        "/api/products",
+                        "{\"name\":\"사진 정리 테스트 상품\",\"category\":\"전공서적\",\"oprice\":15000,\"location\":\"정문\",\"detail\":\"테스트\",\"photo1\":\""
+                                + keptUrl
+                                + "\",\"photo2\":\""
+                                + removedUrl
+                                + "\"}",
+                        csrf,
+                        200);
+        long selno = listing.get("selno").asLong();
+        assertEquals(200, photoStatus(guest, keptUrl));
+        assertEquals(200, photoStatus(guest, removedUrl));
+
+        sendJson(
+                student,
+                "PUT",
+                "/api/products/" + selno,
+                "{\"name\":\"사진 정리 테스트 상품\",\"category\":\"전공서적\",\"oprice\":15000,\"location\":\"정문\",\"detail\":\"테스트\",\"photo1\":\""
+                        + keptUrl
+                        + "\"}",
+                csrf,
+                200);
+        assertEquals(200, photoStatus(guest, keptUrl));
+        assertEquals(404, photoStatus(guest, removedUrl));
+
+        // 2. 판매글 삭제 시 연결된 업로드 사진 파일도 함께 영구 삭제된다
+        sendJson(student, "DELETE", "/api/products/" + selno, null, csrf, 200);
+        assertEquals(404, photoStatus(guest, keptUrl));
+
+        // 3. 두 글이 같은 사진 URL을 참조할 때는 첫 글 삭제 시 파일 유지, 마지막 글 삭제 시 파일 삭제
+        String sharedUrl = uploadPngAndGetUrl(student, csrf, "shared.png");
+        long shared1 =
+                sendJson(
+                                student,
+                                "POST",
+                                "/api/products",
+                                "{\"name\":\"공유 사진 글 1\",\"category\":\"전공서적\",\"oprice\":5000,\"location\":\"정문\",\"detail\":\"1\",\"photo1\":\""
+                                        + sharedUrl
+                                        + "\"}",
+                                csrf,
+                                200)
+                        .get("selno")
+                        .asLong();
+        long shared2 =
+                sendJson(
+                                student,
+                                "POST",
+                                "/api/products",
+                                "{\"name\":\"공유 사진 글 2\",\"category\":\"전공서적\",\"oprice\":6000,\"location\":\"정문\",\"detail\":\"2\",\"photo1\":\""
+                                        + sharedUrl
+                                        + "\"}",
+                                csrf,
+                                200)
+                        .get("selno")
+                        .asLong();
+
+        sendJson(student, "DELETE", "/api/products/" + shared1, null, csrf, 200);
+        assertEquals(200, photoStatus(guest, sharedUrl));
+
+        sendJson(student, "DELETE", "/api/products/" + shared2, null, csrf, 200);
+        assertEquals(404, photoStatus(guest, sharedUrl));
+
+        // 4. 고아 파일 청소 잡은 24시간 지난 미참조 파일만 삭제하고, 최근 업로드·참조 중인 파일은 보호한다
+        String oldOrphanUrl = uploadPngAndGetUrl(student, csrf, "old-orphan.png");
+        String freshOrphanUrl = uploadPngAndGetUrl(student, csrf, "fresh-orphan.png");
+        String attachedUrl = uploadPngAndGetUrl(student, csrf, "attached.png");
+        long attachedId =
+                sendJson(
+                                student,
+                                "POST",
+                                "/api/products",
+                                "{\"name\":\"정상 참조 상품\",\"category\":\"전공서적\",\"oprice\":9000,\"location\":\"정문\",\"detail\":\"참조\",\"photo1\":\""
+                                        + attachedUrl
+                                        + "\"}",
+                                csrf,
+                                200)
+                        .get("selno")
+                        .asLong();
+
+        Path oldOrphanFile =
+                Paths.get(
+                        "build/test-product-uploads/products",
+                        productPhotos.extractManagedName(oldOrphanUrl));
+        Path attachedFile =
+                Paths.get(
+                        "build/test-product-uploads/products",
+                        productPhotos.extractManagedName(attachedUrl));
+        FileTime twentyFiveHoursAgo = FileTime.from(Instant.now().minus(Duration.ofHours(25)));
+        Files.setLastModifiedTime(oldOrphanFile, twentyFiveHoursAgo);
+        Files.setLastModifiedTime(attachedFile, twentyFiveHoursAgo);
+
+        int purged = cleanupJob.cleanOrphans(Duration.ofHours(24));
+        assertTrue(purged >= 1);
+        assertEquals(404, photoStatus(guest, oldOrphanUrl));
+        assertEquals(200, photoStatus(guest, freshOrphanUrl));
+        assertEquals(200, photoStatus(guest, attachedUrl));
+
+        // 테스트 후 정리
+        sendJson(student, "DELETE", "/api/products/" + attachedId, null, csrf, 200);
+        assertEquals(404, photoStatus(guest, attachedUrl));
     }
 }

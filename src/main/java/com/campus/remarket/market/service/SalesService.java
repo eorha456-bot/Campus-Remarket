@@ -7,13 +7,20 @@ import com.campus.remarket.market.dao.SalesDao;
 import com.campus.remarket.member.dao.StudentDao;
 import com.campus.remarket.market.dto.SalesDto;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 판매글의 등록·수정·삭제, 할인과 끌어올리기를 처리한다. 학교 공개 범위와 거래 진행 상태를 검사한 뒤 MyBatis 저장소를 호출한다.
@@ -22,16 +29,25 @@ import java.util.List;
  */
 @Service
 public class SalesService {
+    private static final Logger log = LoggerFactory.getLogger(SalesService.class);
+
     private final SalesDao dao;
     private final CampusScope scope;
     private final StudentDao students;
     private final EngagementDao engagement;
+    private final ProductPhotos photos;
 
-    public SalesService(SalesDao dao, StudentDao students, CampusScope scope, EngagementDao engagement) {
+    public SalesService(
+            SalesDao dao,
+            StudentDao students,
+            CampusScope scope,
+            EngagementDao engagement,
+            ProductPhotos photos) {
         this.dao = dao;
         this.students = students;
         this.scope = scope;
         this.engagement = engagement;
+        this.photos = photos;
     }
 
     /**
@@ -137,7 +153,10 @@ public class SalesService {
         if (priceChanged && (!onSale || discountActive)) {
             throw new IllegalStateException("예약·완료 또는 할인 중인 글의 가격은 변경할 수 없습니다.");
         }
+        Set<String> removedPhotos = collectPhotos(existing);
+        removedPhotos.removeAll(collectPhotos(dto));
         dao.update(dto);
+        schedulePhotoCleanup(removedPhotos);
     }
 
     /**
@@ -146,10 +165,56 @@ public class SalesService {
     @Transactional
     public void delete(Long id) {
         dao.lockSale(id);
-        selectOne(id);
+        var existing = selectOne(id);
         if (dao.orderCount(id) > 0) throw new IllegalStateException("거래 기록이 있는 글은 삭제할 수 없습니다.");
+        Set<String> removedPhotos = collectPhotos(existing);
         engagement.deleteTarget("SALE", id);
         dao.delete(id);
+        schedulePhotoCleanup(removedPhotos);
+    }
+
+    private Set<String> collectPhotos(SalesDto dto) {
+        Set<String> urls = new LinkedHashSet<>();
+        addIfManaged(urls, dto.getPhoto1());
+        addIfManaged(urls, dto.getPhoto2());
+        addIfManaged(urls, dto.getPhoto3());
+        return urls;
+    }
+
+    private void addIfManaged(Set<String> urls, String url) {
+        if (photos.extractManagedName(url) != null) {
+            urls.add(url);
+        }
+    }
+
+    private void schedulePhotoCleanup(Collection<String> removedUrls) {
+        if (removedUrls == null || removedUrls.isEmpty()) {
+            return;
+        }
+        Set<String> candidates = new LinkedHashSet<>(removedUrls);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            deleteUnreferencedPhotos(candidates);
+                        }
+                    });
+        } else {
+            deleteUnreferencedPhotos(candidates);
+        }
+    }
+
+    private void deleteUnreferencedPhotos(Set<String> candidates) {
+        for (String url : candidates) {
+            try {
+                if (dao.countPhotoReferences(url) == 0) {
+                    photos.deleteByUrl(url);
+                }
+            } catch (RuntimeException e) {
+                log.warn("판매글 사진 파일 정리 중 오류 (url={})", url, e);
+            }
+        }
     }
 
     /**
