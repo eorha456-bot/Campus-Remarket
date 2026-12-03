@@ -168,16 +168,16 @@ export default function ProductList({ session }) {
   return (
     <>
       <section className="market-hero" aria-label="캠퍼스 주요 안내">
-        <div>
+        <div className="hero-copy">
           <span className="eyebrow">{activeSlide.eyebrow}</span>
           <h1 style={{ whiteSpace: 'pre-line' }}>{activeSlide.title}</h1>
           <p style={{ whiteSpace: 'pre-line' }}>{activeSlide.desc}</p>
           <div className="hero-carousel-controls">
             <Link className="button primary" to={activeSlide.ctaTo}>{activeSlide.ctaLabel}</Link>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+            <div className="hero-nav-group">
               <button
                 type="button"
-                className="button small"
+                className="button small hero-nav-btn"
                 aria-label="이전 배너"
                 onClick={() => setSlideIdx((prev) => (prev + slides.length - 1) % slides.length)}
               >
@@ -195,7 +195,7 @@ export default function ProductList({ session }) {
               ))}
               <button
                 type="button"
-                className="button small"
+                className="button small hero-nav-btn"
                 aria-label="다음 배너"
                 onClick={() => setSlideIdx((prev) => (prev + 1) % slides.length)}
               >
