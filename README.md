@@ -1,70 +1,168 @@
-# 캠퍼스 리마켓
+# 🎓 캠퍼스 리마켓 (Campus ReMarket)
 
-학생 중고거래, 학교생활, 사장·매니저 센터, 관리자 화면을 하나의 Spring Boot 앱에서 제공합니다. IntelliJ에서는 `build.gradle`과 `src`가 있는 이 폴더를 열고 Gradle JVM을 JDK 25로 선택하세요. 실행 클래스는 `com.campus.remarket.CampusApplication`입니다.
+> **같은 캠퍼스 학생들의 겹치는 공강 시간을 활용한 신뢰 기반 직거래 · 캠퍼스 생활 통합 플랫폼**
 
-코드는 `com.campus.remarket` 아래에서 회원·상품·거래·후기·게시판·학교·가게 등 기능별로 분류하며, 운영 DB 접근은 모두 MyBatis DAO와 Mapper XML로 통일했습니다. [패키지 구조](docs/패키지-구조.md)와 [Java 파일별 역할](docs/파일별-역할.md)에서 수정할 위치를 찾을 수 있습니다.
+![Java](https://img.shields.io/badge/Java-25-007396?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.2-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![MyBatis](https://img.shields.io/badge/MyBatis-4.0.1-DC382C?style=flat-square)
+![React](https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?style=flat-square&logo=vite&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-144%20Passed%20%2B%205%20E2E-24654f?style=flat-square)
 
-별도 MySQL 연결 전 로컬 시연은 `.\gradlew.bat demo`로 실행합니다. 학생 화면은 http://127.0.0.1:8091/sales/selectAll 입니다. [실행 방법·시연 계정·외부 MySQL 설정](docs/실행과-시연.md)을 참고하세요. 일반 실행은 MySQL을 계속 사용합니다.
+학생 중고거래(**공강 시간 매칭 & 원클릭 직거래 예약**, 24시간 타임 할인, 매너온도), 학교 일정·커뮤니티, 주변 가게(AI 리뷰 요약), 사장·매니저 센터, 관리자 센터를 **단일 Spring Boot + React 19 통합 앱**으로 제공합니다.
 
-## React 통합 SPA와 REST API
+---
 
-`frontend/`에 전체 화면을 통합한 React 19 SPA를 구현했습니다. 루트 주소(`/`)로 접속하면 `/react/index.html#/`로 자동 이동하며, 학생(중고거래·타임할인·학교 일정·커뮤니티·주변 가게·거래/알림·매너온도 프로필·계정 설정), 사장·매니저 센터, 관리자 센터, 로그인/회원가입까지 13개 화면이 기존 Spring Boot REST API·세션·MyBatis·MySQL을 공유합니다.
+## 📑 목차
 
-- `ErrorBoundary` 및 `React.lazy`/`Suspense` 라우트 코드 스플리팅을 적용해 초기 번들을 경량화했습니다.
-- 기존 Thymeleaf/HTML 화면(`/sales/selectAll`, `/owner/`, `/admin/`)도 호환성을 위해 그대로 유지됩니다.
+1. [핵심 기능](#-핵심-기능)
+2. [기술 스택](#-기술-스택)
+3. [시스템 아키텍처](#-시스템-아키텍처)
+4. [데이터베이스 ERD](#-데이터베이스-erd)
+5. [주요 화면 및 REST API](#-주요-화면-및-rest-api)
+6. [빠른 시작 (로컬 시연 · Docker · MySQL)](#-빠른-시작)
+7. [클라우드 배포 (Railway / HTTPS)](#-클라우드-배포-railway--https)
+8. [자동화 테스트 및 검증](#-자동화-테스트-및-검증)
+9. [프로젝트 구조 및 문서](#-프로젝트-구조-및-문서)
 
-JDK 25와 Node.js 24+(npm 포함)를 준비한 뒤 `.\gradlew.bat demo`로 실행하면 React도 함께 빌드됩니다. 주소는 http://127.0.0.1:8091/ (또는 http://127.0.0.1:8091/react/index.html#/)입니다. 일반 MySQL 실행에서는 http://localhost:8080/ 을 사용합니다. [React 실행·코드 흐름](docs/React-실행.md)에 개발 서버 실행, 주요 파일, Playwright E2E 검증 방법을 정리했습니다.
+---
 
-별도 서버의 DB·계정·네트워크 준비와 IntelliJ 설정 순서는 [MySQL 연결 절차](docs/MySQL-연결.md)에 정리했습니다. 실제 외부 서버 작업은 대상과 적용 범위를 확인하고 동의받은 뒤 진행합니다.
+## ✨ 핵심 기능
 
-## 처음 열어 볼 파일
-
-| 화면 | React 진입 경로 | 레거시 HTML 경로 |
+| 영역 | 주요 기능 | 구현 포인트 |
 | --- | --- | --- |
-| 통합 홈(학생 마켓) | `/` → `/react/index.html#/` | `/sales/selectAll` ([student.html](src/main/resources/templates/pages/student.html)) |
-| 사장·매니저 센터 | `/react/index.html#/owner` | `/owner/` ([owner.html](src/main/resources/templates/pages/owner.html)) |
-| 관리자 센터 | `/react/index.html#/admin` | `/admin/` ([admin.html](src/main/resources/templates/pages/admin.html)) |
+| **🕒 공강 시간 매칭 & 원클릭 예약** | 개인 공강 시간표(`월~금`, `09~17시`) 설정, **`🕒 공강 겹치는 상품만`** 필터·배지, 상품 상세 겹치는 공강 클릭 시 약속 시간 자동 입력, 판매글별 **원클릭 공강 예약 ON/OFF** 체크박스(기본 ON) | `(day_of_week, hour_slot)` 복합 인덱스 단일 조인으로 N+1 제거, 연속 슬롯 병합(`화 13:00~15:00`), `SchemaIntegrityMigration` 멱등 운영 DB 컬럼 보강 |
+| **📸 상품 사진 업로드 & 영구 정리** | 모바일 카메라 촬영 및 앨범 선택 업로드(장당 **10MB 미만**, `jpg/png/webp/gif`), 최대 3장 미리보기·대표 사진 지정 | `TransactionSynchronization.afterCommit()`으로 DB 커밋 확정 후에만 참조 0건 파일 삭제 + `ProductPhotoCleanupJob` 24시간 주기 고아 파일 자동 정리 |
+| **🛒 중고거래 · 타임할인 · 매너온도** | 같은 학교 범위(`CampusScope`) 판매글 CRUD, 24시간 타임 할인, 24시간 쿨다운 끌어올리기, 멱등성 키 기반 직거래 예약·완료·취소, 매너온도(`36.5°C`)·후기, 예약 알림(Outbox) | `sale_listing` 뷰 실시간 할인가 계산, 동시 예약·가격 변경 잠금(`SELECT ... FOR UPDATE`), 계정·평가 전용 CSRF 분리 검증 |
+| **🏪 주변 가게 · AI 리뷰 요약** | 캠퍼스별 가게 탐색, 실시간 영업상태·학생 할인 혜택, 학생 리뷰 작성 및 **AI 리뷰 요약** | 외부 LLM(Gemini/OpenAI) 호출을 DB 트랜잭션 밖으로 분리해 커넥션 점유 차단, API 키 미설정 시 로컬 규칙 분석기 자동 폴백 |
+| **🏫 캠퍼스 생활 · 다중 포털** | 학교별 학사일정 달력·커뮤니티·좋아요/북마크, 사장·매니저 센터(가게 정보·영업상태·변경 이력), 관리자 센터(학교·가게 심사·업종 카탈로그·계정 관리) | React 19 SPA(`ErrorBoundary` + `React.lazy` 코드 스플리팅)와 세션·RBAC 권한 분리(`STUDENT` / `OWNER` / `MANAGER` / `ADMIN`) |
 
-화면 라우팅과 루트 리다이렉트는 [PortalPageController.java](src/main/java/com/campus/remarket/shared/controller/PortalPageController.java)와 [App.jsx](frontend/src/App.jsx)에 있습니다. 기본 기능과 개선점, DB 연결 방식, 게시판 CRUD와 역할별 REST 요청 예시는 [팀원용 코드 설명서](docs/코드와-API.md)에 정리했습니다.
+---
 
-## 시스템 아키텍처
+## 🛠 기술 스택
+
+| 구분 | 기술 |
+| --- | --- |
+| **Backend** | Java 25, Spring Boot 4.0.2, Spring Security (Session + CSRF), Spring Web MVC, MyBatis 4.0.1 (XML Mapper) |
+| **Frontend** | React 19.3, Vite 8.3, React Router 7 (`HashRouter`), TanStack Query 5 |
+| **Database** | MySQL 8.4 (운영 · Docker), H2 MySQL Mode (로컬 `demo` · 자동화 테스트) |
+| **Infra & Deploy** | Docker Multi-stage Build (`node:24-alpine` → `temurin:25-jdk` → `temurin:25-jre`), Railway (MySQL + 영구 볼륨), Caddy 2 (선택 HTTPS) |
+| **Testing** | JUnit 5 (30개 스위트, **129건**), Node `node:test` (**15건**), Playwright E2E (**5건**) |
+
+---
+
+## 🏗 시스템 아키텍처
 
 ```mermaid
 flowchart LR
     subgraph Client["클라이언트"]
-        SPA["React 19 통합 SPA<br/>HashRouter · TanStack Query<br/>ErrorBoundary · Lazy 분할"]
+        SPA["React 19 통합 SPA<br/>HashRouter · TanStack Query<br/>공강 매칭 · 사진 업로드 · Lazy 분할"]
         Legacy["레거시 Thymeleaf<br/>/sales · /owner · /admin"]
     end
 
-    Caddy["Caddy 2 (선택)<br/>HTTPS :80/:443"]
+    Proxy["Railway HTTPS / Caddy 2"]
 
     subgraph App["Spring Boot 4.0.2 / Java 25 (단일 bootJar)"]
-        Sec["Security · CSRF · 멱등성"] --> API["REST API & Portal"] --> Svc["Service · CampusScope<br/>Outbox · Upload · AI 분석"] --> DAO["MyBatis 4.0.1<br/>DAO / XML"]
+        Sec["Security · CSRF · 멱등성"] --> API["REST API & Portal"] --> Svc["Service · CampusScope<br/>FreeTime · afterCommit 정리<br/>Outbox · AI 리뷰 요약"] --> DAO["MyBatis 4.0.1<br/>DAO / XML"]
     end
 
     subgraph Data["저장소 · 외부 연동"]
         DB[("MySQL 8.4<br/>(demo/test: H2)")]
-        Uploads[("파일 스토리지<br/>uploads 볼륨")]
+        Uploads[("영구 파일 볼륨<br/>/var/lib/campus/uploads")]
         Ext["외부 연동 (선택)<br/>SMTP · Solapi · Maps<br/>AI LLM (Gemini/OpenAI)"]
     end
 
-    SPA -->|"/api/* JSON"| Caddy --> Sec
-    Legacy --> Caddy
+    SPA -->|"/api/* JSON & Multipart"| Proxy --> Sec
+    Legacy --> Proxy
     SPA -.->|"로컬 직결"| Sec
     DAO --> DB
     Svc --> Uploads
     Svc -.-> Ext
 ```
 
-- **단일 배포**: Gradle/`Dockerfile`이 `frontend/`를 Vite로 번들링해 `static/react`에 포함하므로 운영 시 별도 Node.js 서버가 필요 없습니다.
-- **AI 리뷰 요약**: 가게 리뷰(`shop_reviews`)를 Gemini/OpenAI API로 분석해 `shop_review_summaries`에 캐싱하며, API 키 미설정 시 로컬 키워드·별점 규칙 분석기로 자동 폴백합니다.
-- **자동 검증**: 백엔드 123개 JUnit(`H2`) + 프론트엔드 13개 API 테스트 + 실제 브라우저 5개 Playwright E2E(`e2e/`).
+- **단일 아티팩트 배포**: Gradle/`Dockerfile`이 `frontend/`를 Vite로 번들링해 `static/react`에 포함하므로 운영 시 별도 Node.js 서버가 필요 없습니다.
+- **무중단 스키마 관리**: `spring.sql.init.mode=always`로 기본 테이블·뷰를 유지하고, [`SchemaIntegrityMigration`](src/main/java/com/campus/remarket/config/SchemaIntegrityMigration.java)이 기존 운영 DB의 신규 컬럼(`member.credentials_version`, `sales.freetime_booking_enabled`)과 컬럼 길이를 시작 시 멱등적으로 보강합니다.
 
-## 데이터베이스 ERD
+---
 
-실제 운영 스키마([schema.sql](src/main/resources/schema.sql), [calendar-schema.sql](src/main/resources/calendar-schema.sql))를 도메인별로 나눠 한 화면에 보이도록 정리했습니다.
+## 🗂 데이터베이스 ERD
 
-### 1) 회원 · 학교 · 상점 포털 · 가게 리뷰 AI 요약
+실제 운영 스키마([schema.sql](src/main/resources/schema.sql), [calendar-schema.sql](src/main/resources/calendar-schema.sql)) 기준 도메인별 ERD입니다.
+
+### 1) 중고거래 · 공강 시간 매칭 · 직거래 · 알림
+
+```mermaid
+erDiagram
+    direction LR
+    member {
+        BIGINT id PK
+        VARCHAR account_key UK
+        ENUM role "STUDENT|OWNER|MANAGER|ADMIN"
+        BIGINT school_id FK
+    }
+    student_free_slots {
+        BIGINT member_id PK,FK
+        TINYINT day_of_week PK "1(월)~5(금)"
+        TINYINT hour_slot PK "9~17시"
+    }
+    sales {
+        BIGINT selno PK
+        BIGINT school_id FK
+        BIGINT seller_member_id FK
+        INT oprice
+        INT discount
+        VARCHAR status
+        BOOLEAN freetime_booking_enabled "DEFAULT TRUE"
+    }
+    trade_orders {
+        VARCHAR order_id PK
+        BIGINT selno FK
+        VARCHAR buyer
+        INT agreed_price
+        VARCHAR status
+    }
+    reservation_requests {
+        BIGINT buyer_member_id PK,FK
+        VARCHAR request_key PK
+        VARCHAR order_id FK,UK
+    }
+    manner_ratings {
+        BIGINT rating_id PK
+        VARCHAR order_id FK
+        VARCHAR reviewer_unisno FK
+        INT delta
+    }
+    trade_reviews {
+        BIGINT review_id PK
+        VARCHAR order_id FK
+        VARCHAR reviewer_id FK
+        INT score
+    }
+    seller_notifications {
+        VARCHAR notification_id PK
+        VARCHAR order_id FK
+        BIGINT seller_member_id FK
+        TIMESTAMP read_at
+    }
+    notification_deliveries {
+        VARCHAR delivery_id PK
+        VARCHAR notification_id FK
+        VARCHAR channel "SMS|EMAIL|KAKAO"
+        VARCHAR status
+    }
+
+    member ||--o{ student_free_slots : "공강 시간표"
+    sales ||--o{ trade_orders : "직거래 주문"
+    trade_orders ||--o| reservation_requests : "멱등성 키"
+    trade_orders ||--o{ manner_ratings : "매너 평가"
+    trade_orders ||--o{ trade_reviews : "별점 후기"
+    trade_orders ||--o{ seller_notifications : "예약 알림"
+    seller_notifications ||--o{ notification_deliveries : "채널 발송"
+```
+
+<details>
+<summary><strong>2) 회원 · 학교 · 상점 포털 · AI 리뷰 요약 ERD 펼치기</strong></summary>
 
 ```mermaid
 erDiagram
@@ -132,63 +230,7 @@ erDiagram
     shops ||--o{ admin_action_logs : "심사 이력"
 ```
 
-### 2) 중고거래 · 직거래 · 후기 · 알림
-
-```mermaid
-erDiagram
-    direction LR
-    sales {
-        BIGINT selno PK
-        BIGINT school_id FK
-        BIGINT seller_member_id FK
-        INT oprice
-        INT discount
-        VARCHAR status
-    }
-    trade_orders {
-        VARCHAR order_id PK
-        BIGINT selno FK
-        VARCHAR buyer
-        INT agreed_price
-        VARCHAR status
-    }
-    reservation_requests {
-        BIGINT buyer_member_id PK,FK
-        VARCHAR request_key PK
-        VARCHAR order_id FK,UK
-    }
-    manner_ratings {
-        BIGINT rating_id PK
-        VARCHAR order_id FK
-        VARCHAR reviewer_unisno FK
-        INT delta
-    }
-    trade_reviews {
-        BIGINT review_id PK
-        VARCHAR order_id FK
-        VARCHAR reviewer_id FK
-        INT score
-    }
-    seller_notifications {
-        VARCHAR notification_id PK
-        VARCHAR order_id FK
-        BIGINT seller_member_id FK
-        TIMESTAMP read_at
-    }
-    notification_deliveries {
-        VARCHAR delivery_id PK
-        VARCHAR notification_id FK
-        VARCHAR channel "SMS|EMAIL|KAKAO"
-        VARCHAR status
-    }
-
-    sales ||--o{ trade_orders : "직거래 주문"
-    trade_orders ||--o| reservation_requests : "멱등성 키"
-    trade_orders ||--o{ manner_ratings : "매너 평가"
-    trade_orders ||--o{ trade_reviews : "별점 후기"
-    trade_orders ||--o{ seller_notifications : "예약 알림"
-    seller_notifications ||--o{ notification_deliveries : "채널 발송"
-```
+</details>
 
 <details>
 <summary><strong>3) 커뮤니티 · 학교 일정 · 반응 ERD 및 보조 테이블·뷰 펼치기</strong></summary>
@@ -239,41 +281,74 @@ erDiagram
 | --- | --- | --- |
 | 테이블 | `email_verification` | 회원가입·계정 복구 6자리 이메일 인증 코드 및 시도 횟수 관리 |
 | 테이블 | `business_categories` | 관리자 관리 가게 업종 카탈로그 (`version` 낙관적 락 포함) |
-| 테이블 | `catalog_meta` | 초기 참조 데이터 시드 완료 여부 메타 테이블 |
+| 테이블 | `catalog_meta` | 초기 참조 데이터·시연 시드(`presentation-seed-v1`, `student-free-slots-seed-v1`) 1회 실행 마커 |
 | 뷰(View) | `sale_listing` | `sales` + `student` 조인, 만료 시간 반영 실시간 할인가(`current_price`) 및 노출 우선순위 계산 |
-| 뷰(View) | `engagement_targets` | `SALE`·`POST`·`SHOP`·`COMMENT` 좋아요 대상 통합 조회 뷰 |
+| 뷰(View) | `engagement_targets` | `SALE`·`POST`·`SHOP`·`COMMENT` 좋아요·북마크 대상 통합 조회 뷰 |
 
 </details>
 
-## Docker로 실행
+---
 
-Docker Compose에서 MySQL 8.4와 앱을 함께 실행할 수 있습니다. PowerShell에서 프로젝트 폴더로 이동한 뒤 환경설정 파일을 복사합니다.
+## 🧭 주요 화면 및 REST API
 
+### 화면 진입 경로
+| 화면 | React SPA 경로 (기본) | 레거시 HTML 경로 (호환용) |
+| --- | --- | --- |
+| 학생 마켓 홈 (공강 매칭 필터) | `/` → `/react/index.html#/` | `/sales/selectAll` ([student.html](src/main/resources/templates/pages/student.html)) |
+| 내 공강 시간표 · 계정 설정 | `/react/index.html#/mypage#freetime` | — |
+| 판매글 작성 (사진 업로드 · 공강 예약 ON/OFF) | `/react/index.html#/products/new` | — |
+| 사장·매니저 센터 | `/react/index.html#/owner` | `/owner/` ([owner.html](src/main/resources/templates/pages/owner.html)) |
+| 관리자 센터 | `/react/index.html#/admin` | `/admin/` ([admin.html](src/main/resources/templates/pages/admin.html)) |
+
+### 핵심 REST API 요약
+| 도메인 | 주요 엔드포인트 |
+| --- | --- |
+| **공강 매칭** | `GET / PUT /api/freetime/me`, `GET /api/freetime/matches/products`, `GET /api/freetime/matches/products/{saleId}` |
+| **중고거래 & 사진** | `GET / POST /api/products`, `PUT / DELETE /api/products/{id}`, `POST /api/products/photos`, `GET /api/products/photo/{name}`, `POST /api/products/{id}/discount`, `POST /api/products/{id}/bump` |
+| **직거래 & 매너** | `POST /api/trades`, `POST /api/trades/{orderId}/complete`, `POST /api/trades/{orderId}/cancel`, `POST /api/reviews`, `GET /api/profiles/me` |
+| **가게 & AI 요약** | `GET /api/shops`, `GET / POST /api/shops/{id}/reviews`, `DELETE /api/shops/{id}/reviews/{reviewId}`, `POST /api/shops/{id}/reviews/summary/refresh` |
+| **계정 & 보안** | `GET /api/security/csrf`, `POST /api/members/login`, `POST /api/members/logout`, `GET /api/members/me` |
+
+> 전체 API 명세와 역할별 요청 예시는 [팀원용 코드 설명서](docs/코드와-API.md)를 참고하세요.
+
+---
+
+## 🚀 빠른 시작
+
+### 사전 요구사항
+- **JDK 25** (IntelliJ 사용 시 Gradle JVM을 JDK 25로 설정)
+- **Node.js 24+** (`npm` 포함, Gradle 빌드 시 React 자동 번들링)
+- (선택) **Docker Desktop** 또는 **MySQL 8.4**
+
+### 1) 로컬 즉시 시연 (H2 내장 DB, MySQL 불필요)
+```powershell
+.\gradlew.bat demo
+```
+- React 자동 빌드 후 `http://127.0.0.1:8091/`에서 바로 실행됩니다.
+- 시연 계정과 상세 실행 방법은 [실행 방법·시연 계정 안내](docs/실행과-시연.md)를 참고하세요.
+
+### 2) Docker Compose로 실행 (MySQL 8.4 + 앱)
 ```powershell
 Copy-Item .env.example .env
-```
-
-`.env`의 `CAMPUS_DB_PASSWORD`와 `MYSQL_ROOT_PASSWORD`에 서로 다른 비밀번호를 입력합니다. 학생 회원가입에 사용할 학교 이메일 인증을 위해 `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM`도 메일 서비스 설정에 맞게 입력하세요. 기본 메일 연결은 587번 포트와 STARTTLS를 사용합니다.
-
-```powershell
+# .env에 CAMPUS_DB_PASSWORD, MYSQL_ROOT_PASSWORD 및 필요 시 SMTP/AI 키 입력
 docker compose up --build -d
 docker compose logs -f app
 ```
+- 접속 주소: `http://localhost:8080/`
+- 데이터는 `mysql_data`, 업로드 사진은 `campus_uploads` 볼륨에 영구 보관됩니다. (`docker compose down -v`는 볼륨 데이터를 삭제하므로 주의)
 
-| 화면 | 기본 로컬 주소 |
-| --- | --- |
-| 학생 마켓 | http://localhost:8080/sales/selectAll |
-| 학교 달력 | http://localhost:8080/sales/selectAll#life/calendar |
-| 사장·매니저 | http://localhost:8080/owner/ |
-| 관리자 | http://localhost:8080/admin/ |
+### 3) 로컬 MySQL + IntelliJ / Gradle 직접 실행
+```powershell
+$env:CAMPUS_DB_URL = 'jdbc:mysql://localhost:3306/campus_remarket?connectionTimeZone=%2B09:00&forceConnectionTimeZoneToSession=true'
+$env:CAMPUS_DB_USER = 'campus'
+$env:CAMPUS_DB_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'MySQL 비밀번호' -AsSecureString)).Password
+.\gradlew.bat bootRun
+```
+- 접속 주소: `http://localhost:8080/`
+- 로컬 전용 설정(`config/local.properties`, Git 제외) 및 외부 MySQL 권한 설정은 [MySQL 연결 절차](docs/MySQL-연결.md) · [로컬 MySQL 설정](docs/MySQL-local.md)을 참고하세요.
 
-회원, 거래, 학생 행사는 `mysql_data` 볼륨에 저장하고 업로드한 사진은 `campus_uploads` 볼륨에 저장합니다. `docker compose down` 이후 같은 프로젝트에서 `docker compose up -d`로 다시 시작할 수 있습니다. `down -v`는 볼륨과 그 안의 데이터를 삭제합니다. 기존 MySQL이 PC의 3306번을 사용한다면 `.env`에서 `CAMPUS_MYSQL_PORT`를 다른 포트로 지정하세요.
-
-## IntelliJ 또는 Gradle로 실행
-
-이 PC에 준비한 프로젝트 전용 MySQL은 `127.0.0.1:3307`을 사용합니다. `실행하기.cmd`는 로컬 DB를 먼저 시작하며, IntelliJ 실행 방법과 종료 방법은 [이 PC의 MySQL 설정](docs/MySQL-local.md)을 참고하세요. 접속 정보는 Git에서 제외된 `config/local.properties`에서 읽습니다.
-
-독립 MySQL 8.4 서버를 사용하거나, 위 설정 후 `docker compose up -d db`로 DB만 실행합니다. 아래 SQL은 **같은 PC의 MySQL**을 처음 준비하는 예시입니다. 별도 서버는 [MySQL 연결 절차](docs/MySQL-연결.md)의 접속 호스트·권한 설정을 따르세요. 두 번째 문장이 출력한 비밀번호를 복사해 앱의 `CAMPUS_DB_PASSWORD`에 설정하세요.
+<details>
+<summary><strong>초기 MySQL 데이터베이스 및 첫 관리자 계정 생성 SQL 펼치기</strong></summary>
 
 ```sql
 CREATE DATABASE campus_remarket CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
@@ -281,32 +356,11 @@ CREATE USER 'campus'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
 GRANT ALL PRIVILEGES ON campus_remarket.* TO 'campus'@'localhost';
 ```
 
-PowerShell에서 아래 환경변수를 설정합니다. IntelliJ를 사용한다면 실행 구성의 환경변수에 같은 값을 입력하세요. Compose의 `.env`는 Docker Compose가 읽는 파일입니다.
-
-```powershell
-$env:CAMPUS_DB_URL = 'jdbc:mysql://localhost:3306/campus_remarket?connectionTimeZone=%2B09:00&forceConnectionTimeZoneToSession=true'
-$env:CAMPUS_DB_USER = 'campus'
-$env:CAMPUS_DB_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'MySQL 비밀번호' -AsSecureString)).Password
-.\gradlew.bat bootRun
-```
-
-Gradle 래퍼가 프로젝트에서 지정한 Gradle 버전을 내려받습니다. 전체 빌드와 회귀 테스트는 `.\gradlew.bat build`로 실행합니다. 자동 테스트는 테스트 전용 H2와 예시 계정을 사용합니다. 배포 JAR는 `build/libs/`에 생성됩니다.
-
-## 데이터 초기화와 기존 자료
-
-서버는 `spring.sql.init.mode=always`로 테이블과 뷰를 준비합니다. 새 DB에는 가입과 게시판에 필요한 학교·분류가 등록됩니다. 회원 계정, 상품, 주문, 학생 행사는 사용자가 등록하면서 생깁니다.
-
-이전 SQL의 `GENERATED BY DEFAULT AS IDENTITY`는 MySQL에서 구문 오류를 일으켰고, 예시 계정 `demo-buyer`를 넣는 `data.sql`은 두 번째 실행 시 기본 키와 충돌했습니다. 현재 스키마는 MySQL의 `AUTO_INCREMENT`를 사용하며, 테이블을 처음 만들 때 인덱스를 함께 생성합니다. 기존 파일형 H2 DB에 실제 자료가 있다면 원본 DB를 닫고 복사본과 **새 빈 MySQL DB**를 준비한 뒤 이관 안내를 따르세요. [H2 자료 이관 안내](tools/H2-이관.md)
-
-새 DB에서 학생과 사장은 회원가입 화면을 이용하고, 매니저는 사장이 센터에서 발급합니다. 첫 관리자 계정은 운영 담당자가 직접 등록할 수 있습니다. 아래 명령은 암호를 대화형으로 입력받아 BCrypt 해시를 출력합니다.
-
+첫 관리자 계정은 BCrypt 해시를 생성해 직접 등록할 수 있습니다.
 ```powershell
 docker run --rm -it httpd:2.4-alpine htpasswd -nBC 12 campusadmin
 docker compose exec db mysql -u campus -p campus_remarket
 ```
-
-MySQL에서 아래 예문의 해시 자리에 앞 명령이 출력한 `campusadmin:` 뒤의 BCrypt 문자열을 입력합니다. 운영 담당자의 이메일로 바꾸면 계정 찾기에도 사용할 수 있습니다.
-
 ```sql
 SET @admin_hash = '<BCrypt 해시>';
 INSERT INTO member (login_id, account_key, password, name, email, role, created_at, withdrawn)
@@ -315,8 +369,74 @@ SELECT 'campusadmin', 'staff:campusadmin', @admin_hash, '운영 관리자', 'adm
 WHERE @admin_hash REGEXP '^[$]2[aby][$][0-9]{2}[$][./A-Za-z0-9]{53}$';
 ```
 
-## 공개 HTTPS
+</details>
 
-공개 서버를 사용할 때는 도메인의 DNS를 서버 IP로 연결하고 80·443 포트를 열어 둡니다. `.env`의 `CAMPUS_DOMAIN`에 호스트 이름을 입력한 뒤 `docker compose --profile https up -d --build`를 실행하면 Caddy가 인증서를 발급하고 요청을 앱에 전달합니다. 배포 서비스가 HTTPS와 기본 도메인을 제공하는 경우에는 앱에 외부 MySQL 연결 정보를 환경변수로 설정하고 업로드 경로 `/var/lib/campus/uploads`에 영구 저장소를 연결하세요.
+---
 
-지도에 사용할 키는 `.env.example`에서 변수 이름을 확인할 수 있습니다. Git에는 Gradle 래퍼와 소스, 실행 예시를 포함하며 실제 비밀번호와 키는 실행 환경에서 설정합니다.
+## ☁️ 클라우드 배포 (Railway / HTTPS)
+
+### Railway 배포 필수 설정
+`Dockerfile` 기반 멀티스테이지 빌드로 자동 배포되며, 아래 환경변수와 볼륨을 설정합니다.
+
+| 항목 | 설정값 | 설명 |
+| --- | --- | --- |
+| **Volume Mount** | `/var/lib/campus/uploads` | 업로드된 상품·가게·학교 사진 영구 저장 경로 |
+| `RAILWAY_RUN_UID` | `0` | Railway 볼륨 마운트 쓰기 권한 확보 |
+| `CAMPUS_DB_URL` | `jdbc:mysql://...` | Railway MySQL 연결 JDBC URL (`connectionTimeZone=%2B09:00` 권장) |
+| `CAMPUS_DB_USER` / `CAMPUS_DB_PASSWORD` | DB 계정 정보 | MySQL 접속 자격 증명 |
+| `CAMPUS_PRESENTATION_SEED` | `true` (시연 시) / `false` (실운영) | 1회성 시연 데이터 자동 시드 스위치 (`catalog_meta` 마커로 중복 투입 방지) |
+| `GEMINI_API_KEY` / `OPENAI_API_KEY` | 선택 | 미설정 시 가게 리뷰 AI 요약 로컬 분석기 자동 폴백 |
+
+> 자체 서버에서 HTTPS를 직접 구성할 경우 `.env`의 `CAMPUS_DOMAIN` 설정 후 `docker compose --profile https up -d --build`로 Caddy 자동 인증서를 발급할 수 있습니다.
+
+---
+
+## ✅ 자동화 테스트 및 검증
+
+```powershell
+# 전체 검증 (JUnit 129건 + 프론트엔드 단위 테스트 15건 + Vite 번들 + bootJar)
+.\gradlew.bat check bootJar
+
+# 프론트엔드 단위 테스트만 빠르게 실행
+npm --prefix frontend test
+
+# 주요 도메인 통합 테스트 개별 실행 예시
+.\gradlew.bat test --tests com.campus.remarket.FreeTimeMatchingTests
+.\gradlew.bat test --tests com.campus.remarket.ProductPhotoUploadTests
+```
+
+| 테스트 계층 | 스위트 / 건수 | 주요 검증 범위 |
+| --- | --- | --- |
+| **백엔드 JUnit 5 (H2)** | **30 suites · 129 tests** | 보안/CSRF/RBAC, 공강 매칭·ON/OFF·원클릭 예약, 사진 업로드·`afterCommit` 삭제·24h 고아 정리, 가게 리뷰 동시성·AI 요약, 멱등 스키마 마이그레이션, 시연 시드 |
+| **프론트엔드 `node:test`** | **15 tests** | API CSRF 자동 첨부, FormData 사진 업로드, 공강 저장·매칭 API, `productInput` ON/OFF 보존 |
+| **Playwright E2E (`e2e/`)** | **5 specs** | 실제 브라우저 기반 학생/사장/관리자 핵심 시나리오 ([React 실행·검증 문서](docs/React-실행.md)) |
+
+---
+
+## 📂 프로젝트 구조 및 문서
+
+```text
+campus-remarket/
+├── src/main/java/com/campus/remarket/
+│   ├── freetime/       # 공강 시간표, 매칭 서비스, REST API, 초기 시연 시드
+│   ├── market/         # 판매글, 타임할인, 사진 업로드/afterCommit 정리/고아 배치
+│   ├── trade/          # 멱등 직거래 예약, 매너온도, 거래 후기, 알림 Outbox
+│   ├── shop/           # 캠퍼스 가게, 리뷰, AI 리뷰 요약(Gemini/OpenAI/Fallback)
+│   ├── member/         # 학생/사장/매니저/관리자 인증, 학교 범위, 이메일 인증
+│   ├── board/          # 캠퍼스 커뮤니티 게시판·댓글
+│   ├── campus/         # 학교 학사일정 달력
+│   ├── engagement/     # 통합 좋아요·북마크
+│   └── config/         # Security, CSRF, 멱등 스키마 마이그레이션, 시연 시드
+├── src/main/resources/
+│   ├── schema.sql      # MySQL 8.4 운영 스키마 & 뷰
+│   └── mappers/        # MyBatis XML Mapper
+├── frontend/           # React 19 + Vite 통합 SPA
+├── e2e/                # Playwright E2E 테스트
+└── docs/               # 프로젝트 문서 및 발표용 코드 리뷰 슬라이드
+```
+
+### 추가 문서 링크
+- [패키지 구조](docs/패키지-구조.md) · [Java 파일별 역할](docs/파일별-역할.md)
+- [팀원용 코드·API 설명서](docs/코드와-API.md) · [React 실행·코드 흐름](docs/React-실행.md)
+- [실행 방법·시연 계정 안내](docs/실행과-시연.md) · [MySQL 연결 절차](docs/MySQL-연결.md) · [H2 자료 이관 안내](tools/H2-이관.md)
+- [발표용 핵심 코드 리뷰 & 조장 회고 슬라이드 (HTML)](docs/presentation-code-review.html)
