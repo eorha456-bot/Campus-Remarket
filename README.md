@@ -281,7 +281,7 @@ erDiagram
 | --- | --- | --- |
 | 테이블 | `email_verification` | 회원가입·계정 복구 6자리 이메일 인증 코드 및 시도 횟수 관리 |
 | 테이블 | `business_categories` | 관리자 관리 가게 업종 카탈로그 (`version` 낙관적 락 포함) |
-| 테이블 | `catalog_meta` | 초기 참조 데이터·시연 시드(`presentation-seed-v1`, `student-free-slots-seed-v1`) 1회 실행 마커 |
+| 테이블 | `catalog_meta` | 초기 참조 데이터·시연 시드(`presentation-seed-v1`, `presentation-seed-inu-v1`, `student-free-slots-seed-v1`, `student-free-slots-seed-inu-v1`) 1회 실행 마커 |
 | 뷰(View) | `sale_listing` | `sales` + `student` 조인, 만료 시간 반영 실시간 할인가(`current_price`) 및 노출 우선순위 계산 |
 | 뷰(View) | `engagement_targets` | `SALE`·`POST`·`SHOP`·`COMMENT` 좋아요·북마크 대상 통합 조회 뷰 |
 

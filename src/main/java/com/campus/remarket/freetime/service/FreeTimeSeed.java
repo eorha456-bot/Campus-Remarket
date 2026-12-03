@@ -23,6 +23,7 @@ import java.util.Map;
 public class FreeTimeSeed {
     private static final Logger log = LoggerFactory.getLogger(FreeTimeSeed.class);
     static final String MARKER = "student-free-slots-seed-v1";
+    static final String INU_MARKER = "student-free-slots-seed-inu-v1";
 
     private static final Map<String, List<FreeSlotDto>> DEMO_SCHEDULES =
             Map.of(
@@ -55,13 +56,41 @@ public class FreeTimeSeed {
                             new FreeSlotDto(1, 13),
                             new FreeSlotDto(3, 14),
                             new FreeSlotDto(3, 15)),
-                    // 정송도 (인천대 학생): 화 13~15, 목 11~13
+                    // 정송도 (인천대 메인 학생): 화 13~15, 목 11~13
                     "20262001",
                     List.of(
                             new FreeSlotDto(2, 13),
                             new FreeSlotDto(2, 14),
                             new FreeSlotDto(4, 11),
                             new FreeSlotDto(4, 12)));
+
+    private static final Map<String, List<FreeSlotDto>> INU_DEMO_SCHEDULES =
+            Map.of(
+                    // 정송도 (인천대 메인 학생, 누락 시 보강): 화 13~15, 목 11~13
+                    "20262001",
+                    List.of(
+                            new FreeSlotDto(2, 13),
+                            new FreeSlotDto(2, 14),
+                            new FreeSlotDto(4, 11),
+                            new FreeSlotDto(4, 12)),
+                    // 최연수 (인천대 판매자 A): 화 13~15, 수 14~16, 금 10~12 -> 정송도와 화 13~15 겹침
+                    "20262002",
+                    List.of(
+                            new FreeSlotDto(2, 13),
+                            new FreeSlotDto(2, 14),
+                            new FreeSlotDto(3, 14),
+                            new FreeSlotDto(3, 15),
+                            new FreeSlotDto(5, 10),
+                            new FreeSlotDto(5, 11)),
+                    // 한지우 (인천대 판매자 B): 월 11~13, 목 11~13, 금 13~15 -> 정송도와 목 11~13 겹침
+                    "20262003",
+                    List.of(
+                            new FreeSlotDto(1, 11),
+                            new FreeSlotDto(1, 12),
+                            new FreeSlotDto(4, 11),
+                            new FreeSlotDto(4, 12),
+                            new FreeSlotDto(5, 13),
+                            new FreeSlotDto(5, 14)));
 
     private final JdbcTemplate db;
     private final FreeTimeDao freeTimes;
@@ -76,18 +105,23 @@ public class FreeTimeSeed {
     @EventListener(ApplicationReadyEvent.class)
     @Order(600)
     public void seedOnce() {
+        seedGroup(MARKER, DEMO_SCHEDULES);
+        seedGroup(INU_MARKER, INU_DEMO_SCHEDULES);
+    }
+
+    private void seedGroup(String marker, Map<String, List<FreeSlotDto>> schedules) {
         transaction.executeWithoutResult(
                 status -> {
                     Integer done =
                             db.queryForObject(
                                     "SELECT COUNT(*) FROM catalog_meta WHERE name=?",
                                     Integer.class,
-                                    MARKER);
+                                    marker);
                     if (done != null && done > 0) {
                         return;
                     }
                     int seededMembers = 0;
-                    for (var entry : DEMO_SCHEDULES.entrySet()) {
+                    for (var entry : schedules.entrySet()) {
                         List<Long> memberIds =
                                 db.queryForList(
                                         "SELECT id FROM member WHERE role='STUDENT' AND withdrawn=FALSE AND login_id=?",
@@ -104,8 +138,8 @@ public class FreeTimeSeed {
                         }
                     }
                     if (seededMembers > 0) {
-                        db.update("INSERT INTO catalog_meta (name) VALUES (?)", MARKER);
-                        log.info("시연 학생 {}명의 초기 공강 시간표를 투입했습니다.", seededMembers);
+                        db.update("INSERT INTO catalog_meta (name) VALUES (?)", marker);
+                        log.info("시연 학생 {}명의 초기 공강 시간표를 투입했습니다 (marker={}).", seededMembers, marker);
                     }
                 });
     }

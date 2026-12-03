@@ -46,6 +46,7 @@ import java.util.List;
 public class PresentationDemoSeed {
     private static final Logger log = LoggerFactory.getLogger(PresentationDemoSeed.class);
     static final String MARKER = "presentation-seed-v1";
+    static final String INU_MARKER = "presentation-seed-inu-v1";
 
     private final JdbcTemplate db;
     private final SchoolDao schools;
@@ -97,6 +98,12 @@ public class PresentationDemoSeed {
     }
 
     public boolean seedOnce() {
+        boolean baseSeeded = seedBaseOnce();
+        boolean inuSeeded = seedInuOnce();
+        return baseSeeded || inuSeeded;
+    }
+
+    private boolean seedBaseOnce() {
         Boolean seeded =
                 transaction.execute(
                         status -> {
@@ -453,6 +460,371 @@ public class PresentationDemoSeed {
 
                             db.update("INSERT INTO catalog_meta(name) VALUES(?)", MARKER);
                             log.info("Presentation demo seed completed (marker={}).", MARKER);
+                            return true;
+                        });
+        return Boolean.TRUE.equals(seeded);
+    }
+
+    private boolean seedInuOnce() {
+        Boolean seeded =
+                transaction.execute(
+                        status -> {
+                            Integer existingMarker =
+                                    db.queryForObject(
+                                            "SELECT COUNT(*) FROM catalog_meta WHERE name=?",
+                                            Integer.class,
+                                            INU_MARKER);
+                            if (existingMarker != null && existingMarker > 0) {
+                                return false;
+                            }
+
+                            School inu =
+                                    schools.findByCampusCode("INU")
+                                            .or(() -> schools.findByName("인천대학교"))
+                                            .orElse(null);
+                            if (inu == null) {
+                                log.warn("INU presentation seed skipped: campus INU not found.");
+                                return false;
+                            }
+
+                            String encodedPw = passwords.encode(defaultPassword);
+
+                            // 1. 인천대 시연 계정 (학생 3명, 사장 4명, 매니저 1명)
+                            Member admin =
+                                    ensureAdmin("admin1", "관리자1", "admin1@campus.local", encodedPw);
+                            Member inuMain =
+                                    ensureStudent(
+                                            inu,
+                                            "20262001",
+                                            "정송도",
+                                            "student1@inu.ac.kr",
+                                            encodedPw);
+                            Member inuSellerA =
+                                    ensureStudent(
+                                            inu,
+                                            "20262002",
+                                            "최연수",
+                                            "student2@inu.ac.kr",
+                                            encodedPw);
+                            Member inuSellerB =
+                                    ensureStudent(
+                                            inu,
+                                            "20262003",
+                                            "한지우",
+                                            "student3@inu.ac.kr",
+                                            encodedPw);
+
+                            Member ownerAprok =
+                                    ensureOwner(
+                                            inu,
+                                            "owner_inu_aprok",
+                                            "송사장",
+                                            "owner_inu_aprok@campus.local",
+                                            "010-2200-2001",
+                                            "121-82-20001",
+                                            encodedPw);
+                            ensureManager(
+                                    "manager_inu1", "인천매니저", ownerAprok.getId(), encodedPw);
+
+                            Member ownerJitsugen =
+                                    ensureOwner(
+                                            inu,
+                                            "owner_inu_jitsugen",
+                                            "강사장",
+                                            "owner_inu_jitsugen@campus.local",
+                                            "010-2200-2002",
+                                            "121-82-20002",
+                                            encodedPw);
+                            Member ownerObong =
+                                    ensureOwner(
+                                            inu,
+                                            "owner_inu_obong",
+                                            "윤사장",
+                                            "owner_inu_obong@campus.local",
+                                            "010-2200-2003",
+                                            "121-82-20003",
+                                            encodedPw);
+                            Member ownerMokhyang =
+                                    ensureOwner(
+                                            inu,
+                                            "owner_inu_mokhyang",
+                                            "조사장",
+                                            "owner_inu_mokhyang@campus.local",
+                                            "010-2200-2004",
+                                            "121-82-20004",
+                                            encodedPw);
+
+                            ensureBusinessCategory("음식점");
+                            ensureBusinessCategory("중식");
+
+                            // 2. 인천대 송도캠퍼스 주변 가게 (승인 3곳 + 관리자 심사 시연용 미승인 1곳)
+                            ShopDto aprokShop =
+                                    ensureShop(
+                                            inu,
+                                            ownerAprok,
+                                            "압록순대국 송도본점",
+                                            "인천 연수구 테크노파크로111번길 12 102호, 103호",
+                                            "032-831-2226",
+                                            "37.3854600",
+                                            "126.6435983",
+                                            "음식점",
+                                            "순대 · 순댓국 · 수육 · 보쌈",
+                                            "월~토 10:00~23:00 (브레이크 15:00~17:00)",
+                                            "연중무휴",
+                                            "학생증 제시 시 공깃밥 추가 무료",
+                                            "영업중",
+                                            "여유 (14석)",
+                                            true);
+
+                            ShopDto jitsugenShop =
+                                    ensureShop(
+                                            inu,
+                                            ownerJitsugen,
+                                            "지츠겐",
+                                            "인천 연수구 하모니로 144 지웰푸르지오시티 A동 128호",
+                                            "070-8633-0761",
+                                            "37.3840647",
+                                            "126.6432114",
+                                            "음식점",
+                                            "돈까스 · 우동 · 가츠동",
+                                            "평일 11:30~21:00 (브레이크 14:30~17:30)",
+                                            "토·일",
+                                            "인천대 학생 우동 사리 무료 추가",
+                                            "영업중",
+                                            "보통 (6석)",
+                                            true);
+
+                            ShopDto obongShop =
+                                    ensureShop(
+                                            inu,
+                                            ownerObong,
+                                            "오봉집 송도인천대입구역점",
+                                            "인천 연수구 하모니로 158 송도타임스페이스 C동 1층 120,121호",
+                                            "032-832-5056",
+                                            "37.3832947",
+                                            "126.6422560",
+                                            "음식점",
+                                            "직화낙지 · 보쌈 · 쟁반막국수",
+                                            "매일 11:00~22:00 (브레이크 15:00~17:00)",
+                                            "연중무휴",
+                                            "2인 이상 학생 테이블 음료 1캔 서비스",
+                                            "영업중",
+                                            "여유 (10석)",
+                                            true);
+
+                            ensureShop(
+                                    inu,
+                                    ownerMokhyang,
+                                    "목향 중식당",
+                                    "인천 연수구 하모니로178번길 6 중앙타워 2층 201~206호",
+                                    "0507-1447-8012",
+                                    "37.3823401",
+                                    "126.6413688",
+                                    "중식",
+                                    "딤섬 · 짜장 · 짬뽕 · 탕수육",
+                                    "매일 11:00~21:30 (브레이크 15:00~17:00)",
+                                    "연중무휴",
+                                    "오픈 기념 군만두 서비스",
+                                    "영업중",
+                                    "여유 (16석)",
+                                    false);
+
+                            // 3. 인천대 가게 리뷰 시드 (AI 리뷰 요약 즉시 시연)
+                            seedShopReviews(
+                                    aprokShop,
+                                    List.of(
+                                            new ReviewSample(
+                                                    inuSellerA,
+                                                    5,
+                                                    "가성비,양많음,재방문의사",
+                                                    "순댓국 국물이 진하고 건더기가 푸짐해요. 인천대입구역 근처라 공강 시간에 들르기 딱 좋습니다."),
+                                            new ReviewSample(
+                                                    inuSellerB,
+                                                    4,
+                                                    "양많음,웨이팅있음",
+                                                    "수육이랑 순대 정식이 든든해서 자주 가요. 점심 12시에는 웨이팅이 조금 있습니다."),
+                                            new ReviewSample(
+                                                    inuMain,
+                                                    5,
+                                                    "학생할인,친절함,혼밥추천",
+                                                    "학생증 보여드리면 공깃밥도 챙겨주시고 회전율이 빨라 혼밥하기 좋아요.")));
+
+                            seedShopReviews(
+                                    jitsugenShop,
+                                    List.of(
+                                            new ReviewSample(
+                                                    inuSellerA,
+                                                    5,
+                                                    "청결함,재방문의사,혼밥추천",
+                                                    "돈까스 튀김옷이 바삭하고 우동 면발도 쫄깃해요. 매장 분위기가 깔끔합니다."),
+                                            new ReviewSample(
+                                                    inuSellerB,
+                                                    4,
+                                                    "친절함,웨이팅있음",
+                                                    "가츠동 소스가 자극적이지 않고 맛있어요. 평일 점심 피크에는 조금 기다릴 수 있어요."),
+                                            new ReviewSample(
+                                                    inuMain,
+                                                    5,
+                                                    "학생할인,가성비",
+                                                    "우동 사리 추가 서비스 덕분에 배부르게 먹었습니다. 송도 캠퍼스 최애 식당이에요.")));
+
+                            seedShopReviews(
+                                    obongShop,
+                                    List.of(
+                                            new ReviewSample(
+                                                    inuSellerA,
+                                                    5,
+                                                    "양많음,친절함",
+                                                    "직화낙지 불향이 제대로고 보쌈이랑 같이 먹으면 조합이 최고예요! 조모임 뒤풀이로 추천합니다."),
+                                            new ReviewSample(
+                                                    inuSellerB,
+                                                    4,
+                                                    "가성비,재방문의사",
+                                                    "송도타임스페이스 안에 있어서 접근성이 좋고 음식도 빨리 나와서 만족스러웠어요.")));
+
+                            // 4. 인천대 중고거래 상품 시드 (기존 1건 보장 + 신규 4건, 1건 20% 타임할인)
+                            seedSale(
+                                    inu,
+                                    inuMain,
+                                    "전공서적",
+                                    "컴퓨터네트워크 전공 원서 (8판)",
+                                    22000,
+                                    45000,
+                                    20000,
+                                    "인천대 송도캠퍼스 정보기술대학 앞 직거래 가능합니다.",
+                                    "인천대 정보기술대학",
+                                    "/preview/images/products/01-algorithm-books.jpg",
+                                    "book");
+
+                            SalesDto osBook =
+                                    seedSale(
+                                            inu,
+                                            inuSellerA,
+                                            "전공서적",
+                                            "운영체제 & 리눅스 시스템 전공교재",
+                                            20000,
+                                            36000,
+                                            16000,
+                                            "밑줄 거의 없는 깔끔한 상태예요. 송도캠퍼스 학산도서관 1층 앞에서 공강 직거래 가능합니다.",
+                                            "인천대 학산도서관",
+                                            "/preview/images/products/01-algorithm-books.jpg",
+                                            "book");
+                            if (osBook != null && osBook.getSelno() != null) {
+                                sales.discountStart(osBook.getSelno(), 20);
+                            }
+
+                            seedSale(
+                                    inu,
+                                    inuSellerB,
+                                    "조리·실습복",
+                                    "실험·조리 실습복 세트 · M 사이즈",
+                                    24000,
+                                    55000,
+                                    21000,
+                                    "한 학기 실습 후 깨끗하게 세탁 보관했습니다. 학생회관 앞에서 직거래해요.",
+                                    "인천대 학생회관",
+                                    "/preview/images/products/02-chef-uniform-m.jpg",
+                                    "shirt");
+
+                            seedSale(
+                                    inu,
+                                    inuSellerA,
+                                    "제도·자격증",
+                                    "건축·도시설계 제도도구 세트",
+                                    30000,
+                                    72000,
+                                    26000,
+                                    "설계 수업 끝나서 정리합니다. 삼각스케일·템플릿·제도샤프 구성품 모두 있어요.",
+                                    "인천대 도시과학대학",
+                                    "/preview/images/products/03-drafting-kit.jpg",
+                                    "ruler");
+
+                            seedSale(
+                                    inu,
+                                    inuSellerB,
+                                    "노트북·디지털",
+                                    "LG 그램 14인치 · 파우치 포함",
+                                    620000,
+                                    1320000,
+                                    590000,
+                                    "송도 통학용으로 가볍게 사용했습니다. 배터리 컨디션 좋고 충전기·파우치 함께 드려요.",
+                                    "인천대입구역 1번 출구",
+                                    "/preview/images/products/04-lg-gram-laptop.jpg",
+                                    "laptop");
+
+                            // 5. 인천대 학교생활 커뮤니티 게시글 및 댓글
+                            BoardDto noticePost =
+                                    seedPost(
+                                            inu,
+                                            admin,
+                                            9,
+                                            "인천대 송도캠퍼스 리마켓 이용 안내",
+                                            "인천대학교 재학생끼리 공강 시간을 맞춰 전공서적·실습용품을 안전하게 직거래하고, 인천대입구역·송도타임스페이스 제휴 가게의 AI 리뷰 요약을 확인해 보세요!");
+                            BoardDto foodPost =
+                                    seedPost(
+                                            inu,
+                                            inuSellerA,
+                                            6,
+                                            "인천대입구역·송도타임스페이스 공강 점심 추천",
+                                            "든든하게 먹고 싶을 땐 압록순대국, 깔끔한 일식 땡길 땐 지츠겐, 팀플 뒤풀이엔 오봉집 추천해요! 주변 가게 탭에서 AI 리뷰 요약도 바로 확인할 수 있네요.");
+                            seedPost(
+                                    inu,
+                                    inuSellerB,
+                                    10,
+                                    "기말고사 끝나고 송도캠퍼스 전공책 직거래하실 분!",
+                                    "종강 후 전공 교재랑 실습도구 정리할 예정입니다. 마이페이지에 공강 시간표 등록해 두면 겹치는 시간에 원클릭 예약도 가능하네요.");
+
+                            if (foodPost != null && foodPost.getPostId() != null) {
+                                seedComment(
+                                        foodPost.getPostId(),
+                                        inuSellerB,
+                                        "지츠겐 돈까스 저도 최애예요! 11시 반에 맞춰 가면 웨이팅 없이 바로 먹어요.");
+                                seedComment(
+                                        foodPost.getPostId(),
+                                        inuMain,
+                                        "좋은 추천 감사해요! 화요일 공강에 압록순대국 바로 가봐야겠네요.");
+                            }
+                            if (noticePost != null && noticePost.getPostId() != null) {
+                                seedComment(
+                                        noticePost.getPostId(),
+                                        inuSellerA,
+                                        "인천대 전용으로 게시글이랑 주변 가게가 분리돼서 보기 훨씬 편하네요!");
+                            }
+
+                            // 6. 인천대 학교 일정 달력 (오늘 기준 이번 달에 바로 노출)
+                            LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+                            if (events.list(inu.getId()).isEmpty()) {
+                                events.insert(
+                                        inu.getId(),
+                                        inuMain.getId(),
+                                        new StudentEvent(
+                                                "송도캠퍼스 전공서적 나눔 장터",
+                                                today.plusDays(2),
+                                                "행사",
+                                                "인천대 학생회관 앞 광장",
+                                                "인천대 재학생 전체"));
+                                events.insert(
+                                        inu.getId(),
+                                        inuSellerA.getId(),
+                                        new StudentEvent(
+                                                "인천대 선배 직무·취업 토크콘서트",
+                                                today.plusDays(6),
+                                                "행사",
+                                                "송도캠퍼스 대강당",
+                                                "취업 준비 재학생·졸업생"));
+                                events.insert(
+                                        inu.getId(),
+                                        inuSellerB.getId(),
+                                        new StudentEvent(
+                                                "학산도서관 기말고사 응원 간식 축제",
+                                                today.plusDays(10),
+                                                "축제",
+                                                "학산도서관 1층 로비",
+                                                "시험기간 열람실 이용 학생"));
+                            }
+
+                            db.update("INSERT INTO catalog_meta(name) VALUES(?)", INU_MARKER);
+                            log.info("INU presentation demo seed completed (marker={}).", INU_MARKER);
                             return true;
                         });
         return Boolean.TRUE.equals(seeded);
