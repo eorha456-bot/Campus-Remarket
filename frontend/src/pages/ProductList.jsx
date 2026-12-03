@@ -168,40 +168,20 @@ export default function ProductList({ session }) {
   return (
     <>
       <section className="market-hero" aria-label="캠퍼스 주요 안내">
+        <button
+          type="button"
+          className="hero-arrow hero-arrow-prev"
+          aria-label="이전 배너"
+          onClick={() => setSlideIdx((prev) => (prev + slides.length - 1) % slides.length)}
+        >
+          ‹
+        </button>
         <div className="hero-copy">
           <span className="eyebrow">{activeSlide.eyebrow}</span>
           <h1 style={{ whiteSpace: 'pre-line' }}>{activeSlide.title}</h1>
           <p style={{ whiteSpace: 'pre-line' }}>{activeSlide.desc}</p>
-          <div className="hero-carousel-controls">
+          <div className="hero-cta-row">
             <Link className="button primary" to={activeSlide.ctaTo}>{activeSlide.ctaLabel}</Link>
-            <div className="hero-nav-group">
-              <button
-                type="button"
-                className="button small hero-nav-btn"
-                aria-label="이전 배너"
-                onClick={() => setSlideIdx((prev) => (prev + slides.length - 1) % slides.length)}
-              >
-                ‹
-              </button>
-              {slides.map((s, idx) => (
-                <button
-                  key={s.eyebrow}
-                  type="button"
-                  className={`hero-dot ${idx === slideIdx ? 'active' : ''}`}
-                  aria-label={`${idx + 1}번 배너 보기`}
-                  aria-pressed={idx === slideIdx}
-                  onClick={() => setSlideIdx(idx)}
-                />
-              ))}
-              <button
-                type="button"
-                className="button small hero-nav-btn"
-                aria-label="다음 배너"
-                onClick={() => setSlideIdx((prev) => (prev + 1) % slides.length)}
-              >
-                ›
-              </button>
-            </div>
           </div>
         </div>
         {activeSlide.useCampusPhoto ? (
@@ -217,6 +197,26 @@ export default function ProductList({ session }) {
             <small>{activeSlide.badgeSub}</small>
           </div>
         )}
+        <button
+          type="button"
+          className="hero-arrow hero-arrow-next"
+          aria-label="다음 배너"
+          onClick={() => setSlideIdx((prev) => (prev + 1) % slides.length)}
+        >
+          ›
+        </button>
+        <div className="hero-dots" role="group" aria-label="배너 페이지 선택">
+          {slides.map((s, idx) => (
+            <button
+              key={s.eyebrow}
+              type="button"
+              className={`hero-dot ${idx === slideIdx ? 'active' : ''}`}
+              aria-label={`${idx + 1}번 배너 보기`}
+              aria-pressed={idx === slideIdx}
+              onClick={() => setSlideIdx(idx)}
+            />
+          ))}
+        </div>
       </section>
 
       <section aria-labelledby="products-title">

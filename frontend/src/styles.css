@@ -49,10 +49,10 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .button.danger { color: #a63e4f; border-color: #eac9cd; background: #fff9f9; }
 .muted { color: var(--muted); font-size: 14px; }
 .eyebrow { color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: .13em; display: block; margin-bottom: 14px; }
-.market-hero { background: #eae8da; border-radius: 22px; padding: 45px 52px; display: flex; justify-content: space-between; align-items: center; gap: 32px; margin-bottom: 58px; overflow: hidden; }
+.market-hero { position: relative; background: #eae8da; border-radius: 22px; padding: 46px 76px 54px; display: flex; justify-content: space-between; align-items: center; gap: 36px; margin-bottom: 58px; overflow: hidden; }
 .market-hero h1 { margin-bottom: 18px; }
 .market-hero p { font-size: 14px; color: #687468; margin-bottom: 23px; }
-.hero-symbol { flex-shrink: 0; width: 275px; height: 234px; border: 9px solid #b3c0a4; background: #294f3d; border-radius: 17px 17px 8px 8px; color: #eee9b2; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-7deg); box-shadow: 14px 16px 0 #d0d4bc; margin-right: 25px; }
+.hero-symbol { flex-shrink: 0; width: 275px; height: 234px; border: 9px solid #b3c0a4; background: #294f3d; border-radius: 17px 17px 8px 8px; color: #eee9b2; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-7deg); box-shadow: 14px 16px 0 #d0d4bc; }
 .hero-symbol > span { font-family: Georgia, serif; font-style: italic; font-size: 70px; }
 .hero-symbol small { margin-top: 14px; font-size: 11px; letter-spacing: .1em; }
 .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 28px; }
@@ -238,14 +238,17 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .price-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .discount-pill { display: inline-block; padding: 2px 7px; border-radius: 6px; background: #fff0f2; color: #b7384d; font-size: 12px; font-weight: 800; }
 .old-price { font-size: 12px; color: var(--muted); }
-.hero-copy { flex: 1; min-width: 0; min-height: 268px; display: flex; flex-direction: column; }
-.hero-carousel-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 8px; }
-.hero-carousel-controls > .button { white-space: nowrap; }
-.hero-nav-group { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
-.hero-nav-btn { width: 34px; height: 34px; padding: 0; flex-shrink: 0; }
-.hero-dot { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 0; background: #b8c2b3; flex-shrink: 0; }
+.hero-copy { flex: 1; min-width: 0; min-height: 252px; display: flex; flex-direction: column; }
+.hero-cta-row { display: flex; align-items: center; margin-top: auto; padding-top: 8px; }
+.hero-cta-row > .button { white-space: nowrap; }
+.hero-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1px solid #d2dcd0; background: #ffffffdc; color: var(--green); display: grid; place-items: center; font-size: 21px; line-height: 1; box-shadow: 0 4px 12px #243d371a; transition: background .15s, border-color .15s, box-shadow .15s; }
+.hero-arrow:hover { background: white; border-color: var(--green); box-shadow: 0 6px 16px #243d3726; }
+.hero-arrow-prev { left: 16px; }
+.hero-arrow-next { right: 16px; }
+.hero-dots { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 7px; }
+.hero-dot { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 0; background: #b8c2b3; flex-shrink: 0; transition: width .18s, background .18s; }
 .hero-dot.active { width: 22px; border-radius: 999px; background: var(--green); }
-.hero-campus-photo { width: 275px; height: 234px; margin-right: 25px; border-radius: 16px; border: 6px solid white; object-fit: cover; overflow: hidden; box-shadow: 0 12px 26px #243d371e; position: relative; flex-shrink: 0; background: white; display: block; }
+.hero-campus-photo { width: 275px; height: 234px; border-radius: 16px; border: 6px solid white; object-fit: cover; overflow: hidden; box-shadow: 0 12px 26px #243d371e; position: relative; flex-shrink: 0; background: white; display: block; }
 .hero-campus-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb-img { width: 56px; height: 42px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); background: #f2f5ef; display: block; }
 .preview-img { width: 100%; max-width: 260px; max-height: 160px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; display: block; }
@@ -395,7 +398,8 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 @media (max-width: 1000px) {
   .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hero-symbol, .hero-campus-photo { width: 210px; height: 190px; margin-right: 0; }
+  .market-hero { padding: 38px 66px 50px; }
+  .hero-symbol, .hero-campus-photo { width: 210px; height: 190px; }
   .calendar-layout { grid-template-columns: 1fr; }
 }
 
@@ -410,9 +414,12 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .main-nav { gap: 22px; overflow-x: auto; }
   .main-nav > a { font-size: 13px; }
   .main-content { padding-top: 24px; }
-  .market-hero { padding: 30px 25px; margin-bottom: 36px; }
-  .hero-copy { min-height: 250px; }
-  .hero-carousel-controls > .button { padding: 10px 14px; font-size: 13px; }
+  .market-hero { padding: 28px 46px 46px; margin-bottom: 36px; }
+  .hero-copy { min-height: 220px; }
+  .hero-arrow { width: 32px; height: 32px; font-size: 18px; }
+  .hero-arrow-prev { left: 8px; }
+  .hero-arrow-next { right: 8px; }
+  .hero-dots { bottom: 14px; }
   .hero-symbol, .hero-campus-photo { display: none; }
   .page-heading { align-items: flex-start; flex-direction: column; gap: 14px; }
   .page-heading h2 { font-size: 23px; }
