@@ -80,6 +80,9 @@ export function productInput(form, existing = {}) {
     photo3: optionalText(form.photo3, existing.photo3),
     buyprice: optionalPrice(form.buyprice, existing.buyprice),
     wishprice: optionalPrice(form.wishprice, existing.wishprice),
+    freetimeBookingEnabled: form.freetimeBookingEnabled !== undefined
+      ? Boolean(form.freetimeBookingEnabled)
+      : (existing.freetimeBookingEnabled ?? true),
   };
 }
 

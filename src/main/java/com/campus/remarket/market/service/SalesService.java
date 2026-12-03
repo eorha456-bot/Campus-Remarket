@@ -94,6 +94,8 @@ public class SalesService {
         dto.setPhoto3(validatePhotoUrl(dto.getPhoto3()));
         if (dto.getLocation() == null || dto.getLocation().isBlank())
             dto.setLocation(scope.school().getName());
+        if (dto.getFreetimeBookingEnabled() == null)
+            dto.setFreetimeBookingEnabled(Boolean.TRUE);
         dto.setIcon("book");
     }
 

@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS sales (
     icon VARCHAR(20) NOT NULL DEFAULT 'book',
     seller_temperature DECIMAL(5,2) NOT NULL DEFAULT 36.50,
     bumped_at TIMESTAMP(6),
+    freetime_booking_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT fk_sale_school FOREIGN KEY (school_id) REFERENCES school(id),
     CONSTRAINT fk_sale_seller_member FOREIGN KEY(seller_member_id) REFERENCES student(member_id),
     CONSTRAINT ck_sale_price CHECK (oprice >= 0 AND (buyprice IS NULL OR buyprice >= 0) AND (wishprice IS NULL OR wishprice >= 0)),
@@ -364,4 +365,16 @@ CREATE TABLE IF NOT EXISTS shop_review_summaries (
     analyzed_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     CONSTRAINT fk_shop_summary_shop FOREIGN KEY (shop_id) REFERENCES shops(shopId) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS student_free_slots (
+    member_id BIGINT NOT NULL,
+    day_of_week TINYINT NOT NULL,
+    hour_slot TINYINT NOT NULL,
+    PRIMARY KEY (member_id, day_of_week, hour_slot),
+    CONSTRAINT fk_free_slot_member FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE,
+    CONSTRAINT ck_free_slot_day CHECK (day_of_week BETWEEN 1 AND 5),
+    CONSTRAINT ck_free_slot_hour CHECK (hour_slot BETWEEN 9 AND 17),
+    INDEX ix_free_slots_day_hour (day_of_week, hour_slot, member_id)
+);
+
 

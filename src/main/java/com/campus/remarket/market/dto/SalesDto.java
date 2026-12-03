@@ -38,4 +38,5 @@ public class SalesDto {
     private LocalDateTime bumpedAt;
     private Integer currentPrice;
     private Integer exposurePriority;
+    private Boolean freetimeBookingEnabled = Boolean.TRUE;
 }

@@ -75,12 +75,15 @@ function ProductEditor({ existing }) {
     photo1: existing?.photo1 || '',
     photo2: existing?.photo2 || '',
     photo3: existing?.photo3 || '',
+    freetimeBookingEnabled: existing?.freetimeBookingEnabled ?? true,
   });
   const save = useMutation({
     mutationFn: (input) => (existing ? updateProduct(existing.selno, input) : createProduct(input)),
     onSuccess: async (product) => {
       await queryClient.invalidateQueries({ queryKey: ['products'] });
       await queryClient.invalidateQueries({ queryKey: ['product'] });
+      await queryClient.invalidateQueries({ queryKey: ['freetime-matches'] });
+      await queryClient.invalidateQueries({ queryKey: ['freetime-sale-match'] });
       navigate(`/products/${product.selno}`, { replace: true });
     },
     onSettled: () => { sending.current = false; },
@@ -240,6 +243,24 @@ function ProductEditor({ existing }) {
             <label className="field">희망 매가 (선택)<input name="wishprice" type="number" min="0" max="99999999" step="1" value={form.wishprice} onChange={change} placeholder="희망 판매가" /></label>
           </div>
           <label className="field">거래 장소<input name="location" maxLength={80} value={form.location} onChange={change} placeholder="예: 학교 정문 / 비워 두면 소속 학교" /></label>
+          <label className={`freetime-toggle-box ${form.freetimeBookingEnabled ? 'checked' : ''}`}>
+            <input
+              type="checkbox"
+              name="freetimeBookingEnabled"
+              checked={Boolean(form.freetimeBookingEnabled)}
+              onChange={(event) =>
+                setForm((previous) => ({ ...previous, freetimeBookingEnabled: event.target.checked }))
+              }
+            />
+            <span className="freetime-toggle-copy">
+              <strong>🕒 원클릭 공강 예약 허용</strong>
+              <span className="muted">
+                {form.freetimeBookingEnabled
+                  ? '켜 두면 내 공강 시간표와 겹치는 구매자가 원클릭으로 약속 시간을 채워 바로 예약할 수 있어요.'
+                  : '꺼 두면 공강 매칭 필터와 원클릭 공강 예약 추천에서 이 판매글이 제외돼요.'}
+              </span>
+            </span>
+          </label>
           <label className="field">상품 설명<textarea name="detail" rows="6" maxLength={1500} value={form.detail} onChange={change} placeholder="사용 기간, 상태, 구성품을 알려주세요." /></label>
 
           <div className="field photo-uploader">

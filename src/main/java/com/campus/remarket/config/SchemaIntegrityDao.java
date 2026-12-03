@@ -10,6 +10,8 @@ import org.apache.ibatis.annotations.Param;
 public interface SchemaIntegrityDao {
     String schema();
 
+    long hasTable(@Param("schema") String schema, @Param("table") String table);
+
     long hasColumn(
             @Param("schema") String schema,
             @Param("table") String table,
@@ -21,6 +23,8 @@ public interface SchemaIntegrityDao {
             @Param("column") String column);
 
     void addMemberCredentialsVersion();
+
+    void addSalesFreetimeBookingEnabled();
 
     void widenTradeReviewOrderId();
 }

@@ -13,6 +13,7 @@ import com.campus.remarket.shop.controller.ShopApiController;
 import com.campus.remarket.shop.controller.ShopReviewApiController;
 import com.campus.remarket.market.controller.ProductApiController;
 import com.campus.remarket.market.controller.ProductPhotoController;
+import com.campus.remarket.freetime.controller.FreeTimeController;
 import com.campus.remarket.member.controller.MemberProfileApiController;
 
 import org.springframework.core.annotation.Order;
@@ -39,6 +40,7 @@ import java.util.Map;
                 AccountController.class,
                 ProductApiController.class,
                 ProductPhotoController.class,
+                FreeTimeController.class,
                 BoardApiController.class,
                 TradeApiController.class,
                 ShopApiController.class,

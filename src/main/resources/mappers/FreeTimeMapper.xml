@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.remarket.freetime.dao.FreeTimeDao">
+    <select id="findByMember" resultType="com.campus.remarket.freetime.dto.FreeSlotDto">
+        SELECT day_of_week, hour_slot
+        FROM student_free_slots
+        WHERE member_id = #{memberId}
+        ORDER BY day_of_week ASC, hour_slot ASC
+    </select>
+
+    <delete id="deleteByMember">
+        DELETE FROM student_free_slots WHERE member_id = #{memberId}
+    </delete>
+
+    <insert id="insertSlot">
+        INSERT INTO student_free_slots (member_id, day_of_week, hour_slot)
+        VALUES (#{memberId}, #{dayOfWeek}, #{hourSlot})
+    </insert>
+
+    <select id="findMatchingSaleIds" resultType="long">
+        SELECT DISTINCT s.selno
+        FROM sales s
+        INNER JOIN student_free_slots seller_slot ON seller_slot.member_id = s.seller_member_id
+        INNER JOIN student_free_slots buyer_slot
+            ON buyer_slot.day_of_week = seller_slot.day_of_week
+           AND buyer_slot.hour_slot = seller_slot.hour_slot
+        WHERE buyer_slot.member_id = #{buyerMemberId}
+          AND s.school_id = #{schoolId}
+          AND s.status = '판매중'
+          AND s.freetime_booking_enabled = TRUE
+          AND s.seller_member_id IS NOT NULL
+          AND s.seller_member_id &lt;&gt; #{buyerMemberId}
+        ORDER BY s.selno DESC
+    </select>
+</mapper>

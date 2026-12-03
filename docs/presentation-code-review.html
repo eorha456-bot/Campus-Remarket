@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>캠퍼스 리마켓 — 핵심 코드 리뷰 &amp; 조장 회고</title>
+  <style>
+    :root {
+      --green: #24654f;
+      --green-dark: #184636;
+      --green-soft: #e9f4ee;
+      --green-line: #b9d9c7;
+      --bg: #eef2ec;
+      --paper: #fdfefb;
+      --sand: #eae8da;
+      --ink: #1e352f;
+      --muted: #5d7068;
+      --line: #dce4dc;
+      --code-bg: #15231f;
+      --code-hl: rgba(88, 196, 146, 0.16);
+      --code-hl-border: #52c48c;
+      --amber-bg: #fff8ea;
+      --amber-line: #ebd3a0;
+      --amber-ink: #7a5411;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 상단 컨트롤 바 (인쇄 시 자동 숨김) */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 24px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .toolbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--green-dark);
+    }
+
+    .toolbar-brand .mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--green);
+      color: #f4eac6;
+      display: grid;
+      place-items: center;
+      font-family: Georgia, serif;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .toolbar-hint {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      border: 1px solid #cbd7ce;
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 9px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--green-soft);
+      border-color: var(--green-line);
+      color: var(--green-dark);
+    }
+
+    .ctrl-btn.primary {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+
+    .ctrl-btn.primary:hover {
+      background: var(--green-dark);
+      color: #ffffff;
+    }
+
+    .slide-counter {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 56px;
+      text-align: center;
+    }
+
+    /* 슬라이드 덱 컨테이너 */
+    .deck {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      padding: 28px 20px 56px;
+    }
+
+    body.mode-present .deck {
+      min-height: calc(100vh - 53px);
+      justify-content: center;
+      padding: 20px;
+    }
+
+    body.mode-present .slide {
+      display: none;
+    }
+
+    body.mode-present .slide.active {
+      display: flex;
+    }
+
+    /* 16:9 슬라이드 프레임 */
+    .slide {
+      width: min(1200px, 100%);
+      aspect-ratio: 16 / 9;
+      background: var(--paper);
+      border: 1px solid #d5dfd6;
+      border-radius: 22px;
+      box-shadow: 0 18px 46px rgba(24, 56, 44, 0.10);
+      padding: 40px 48px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 7px;
+      background: linear-gradient(90deg, var(--green) 0%, #3d8c6f 65%, #b3c9a7 100%);
+    }
+
+    /* 슬라이드 헤더 */
+    .slide-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      border: 1px solid var(--green-line);
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .slide-head h1 {
+      margin: 0 0 6px;
+      font-size: 31px;
+      line-height: 1.25;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    .slide-head .subtitle {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .slide-head .subtitle strong {
+      color: var(--green-dark);
+    }
+
+    .slide-badge {
+      flex-shrink: 0;
+      text-align: right;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .slide-badge span {
+      display: block;
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--green);
+      line-height: 1.1;
+    }
+
+    /* 2단 코드 리뷰 레이아웃 */
+    .review-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 24px;
+      align-items: stretch;
+      flex: 1;
+      margin: 18px 0 14px;
+      min-height: 0;
+    }
+
+    /* 좌측 코드 카드 */
+    .code-panel {
+      background: var(--code-bg);
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #e8f3ee;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      min-width: 0;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12.5px;
+      color: #9ec0b2;
+      font-family: "Cascadia Code", "Consolas", monospace;
+    }
+
+    .code-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .code-dots i {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .code-dots i:first-child { background: #e67c73; }
+    .code-dots i:nth-child(2) { background: #f2c96b; }
+    .code-dots i:nth-child(3) { background: #64c995; }
+
+    .code-body {
+      margin: 0;
+      font-family: "Cascadia Code", "Consolas", "D2Coding", monospace;
+      font-size: 13.2px;
+      line-height: 1.62;
+      overflow-x: auto;
+      white-space: pre;
+      flex: 1;
+    }
+
+    .code-line {
+      display: block;
+      padding: 1px 8px;
+      border-left: 3px solid transparent;
+      border-radius: 0 5px 5px 0;
+    }
+
+    .code-line.hl {
+      background: var(--code-hl);
+      border-left-color: var(--code-hl-border);
+      color: #ffffff;
+    }
+
+    .kw { color: #7ce0b2; font-weight: 700; }
+    .fn { color: #8ec8ff; }
+    .str { color: #f6d38b; }
+    .cm { color: #82a396; font-style: italic; }
+
+    /* 코드 하단 플로우 바 */
+    .flow-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #d4eee2;
+    }
+
+    .flow-step {
+      flex: 1;
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+    }
+
+    .flow-step.accent {
+      background: rgba(82, 196, 140, 0.22);
+      border: 1px solid rgba(82, 196, 140, 0.45);
+      color: #ffffff;
+    }
+
+    .flow-arrow {
+      color: #77b899;
+      font-weight: 900;
+    }
+
+    /* 우측 포인트 카드 */
+    .points-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      justify-content: space-between;
+    }
+
+    .point-card {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 15px 18px;
+      display: flex;
+      gap: 13px;
+      align-items: flex-start;
+      box-shadow: 0 3px 12px rgba(24, 56, 44, 0.04);
+    }
+
+    .point-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--green);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .point-card h2 {
+      margin: 0 0 5px;
+      font-size: 15.5px;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .point-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.58;
+      color: var(--muted);
+    }
+
+    .point-card code {
+      background: var(--green-soft);
+      color: var(--green-dark);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* 슬라이드 3: 회고 레이아웃 */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .kpi-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .kpi-card small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .kpi-card strong {
+      display: block;
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--green);
+      letter-spacing: -0.03em;
+    }
+
+    .kpi-card span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .ai-banner {
+      margin: 14px 0;
+      padding: 15px 20px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #204f3e 0%, #2a6c54 100%);
+      color: #f2f8f4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .ai-banner .tag {
+      flex-shrink: 0;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      font-size: 12px;
+      font-weight: 800;
+      color: #f4eac6;
+    }
+
+    .ai-banner p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.5;
+      flex: 1;
+    }
+
+    .ai-banner strong {
+      color: #f8efc8;
+    }
+
+    .retro-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      flex: 1;
+      margin-bottom: 10px;
+    }
+
+    .retro-card {
+      border-radius: 16px;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .retro-card.good {
+      background: #f3faf5;
+      border: 1.5px solid var(--green-line);
+    }
+
+    .retro-card.improve {
+      background: var(--amber-bg);
+      border: 1.5px solid var(--amber-line);
+    }
+
+    .retro-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .retro-card.good .retro-label { color: var(--green); }
+    .retro-card.improve .retro-label { color: var(--amber-ink); }
+
+    .retro-quote {
+      margin: 0;
+      font-size: 17.5px;
+      line-height: 1.68;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .retro-quote em {
+      font-style: normal;
+      color: var(--green);
+      background: rgba(36, 101, 79, 0.10);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    .retro-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .retro-tags span {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(30, 53, 47, 0.12);
+      color: var(--ink);
+    }
+
+    /* 슬라이드 푸터 */
+    .slide-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .slide-foot .verify-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--green-dark);
+      font-weight: 700;
+    }
+
+    /* 반응형 (좁은 화면에서 보기) */
+    @media (max-width: 980px) {
+      .toolbar-hint { display: none; }
+      .slide {
+        aspect-ratio: auto;
+        padding: 26px 22px;
+      }
+      .review-grid,
+      .retro-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .slide-head h1 {
+        font-size: 23px;
+      }
+      .ai-banner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    /* PDF 저장 / 인쇄 시 1페이지 = 1슬라이드 */
+    @media print {
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+      body {
+        background: #ffffff;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .deck {
+        padding: 0;
+        gap: 0;
+      }
+      body.mode-present .slide,
+      .slide {
+        display: flex !important;
+        width: 1280px;
+        height: 720px;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="mode-present">
+  <header class="toolbar">
+    <div class="toolbar-brand">
+      <span class="mark">R</span>
+      <span>캠퍼스 리마켓 · 핵심 코드 리뷰 &amp; 조장 회고</span>
+      <span class="toolbar-hint">· 키보드 ← / → 전환</span>
+    </div>
+    <div class="toolbar-controls">
+      <button type="button" class="ctrl-btn" id="prevBtn">← 이전</button>
+      <span class="slide-counter" id="counter">1 / 3</span>
+      <button type="button" class="ctrl-btn" id="nextBtn">다음 →</button>
+      <button type="button" class="ctrl-btn" id="modeBtn">전체 보기 (3장)</button>
+      <button type="button" class="ctrl-btn primary" onclick="window.print()">PDF 저장 / 인쇄</button>
+    </div>
+  </header>
+
+  <main class="deck">
+    <!-- ==================== SLIDE 1 ==================== -->
+    <section class="slide active" aria-label="슬라이드 1: 핵심 코드 리뷰 1">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">CODE REVIEW 01 · CORE FEATURE</span>
+          <h1>공강 시간 매칭 &amp; 원클릭 직거래 예약</h1>
+          <p class="subtitle">
+            같은 캠퍼스 학생 간 겹치는 공강을 <strong>단일 인덱스 조인</strong>으로 찾고, 판매글별 <strong>ON/OFF 토글</strong>까지 안전하게 반영
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>01</span>
+          SLIDE / 03
+        </div>
+      </div>
+
+      <div class="review-grid">
+        <div class="code-panel">
+          <div>
+            <div class="code-header">
+              <span class="code-dots"><i></i><i></i><i></i></span>
+              <span>FreeTimeMapper.xml · findMatchingSaleIds</span>
+            </div>
+            <pre class="code-body"><span class="code-line"><span class="kw">SELECT DISTINCT</span> s.selno</span><span class="code-line"><span class="kw">FROM</span> sales s</span><span class="code-line hl"><span class="kw">INNER JOIN</span> student_free_slots seller_slot</span><span class="code-line hl">        <span class="kw">ON</span> seller_slot.member_id = s.seller_member_id</span><span class="code-line hl"><span class="kw">INNER JOIN</span> student_free_slots buyer_slot</span><span class="code-line hl">        <span class="kw">ON</span> buyer_slot.day_of_week = seller_slot.day_of_week</span><span class="code-line hl">       <span class="kw">AND</span> buyer_slot.hour_slot  = seller_slot.hour_slot</span><span class="code-line"><span class="kw">WHERE</span> buyer_slot.member_id = #{buyerMemberId}</span><span class="code-line">  <span class="kw">AND</span> s.school_id = #{schoolId}</span><span class="code-line">  <span class="kw">AND</span> s.status = <span class="str">'판매중'</span></span><span class="code-line hl">  <span class="kw">AND</span> s.freetime_booking_enabled = <span class="kw">TRUE</span></span><span class="code-line">  <span class="kw">AND</span> s.seller_member_id &lt;&gt; #{buyerMemberId}</span></pre>
+          </div>
+
+          <div class="flow-strip" aria-label="공강 매칭 처리 흐름">
+            <span class="flow-step">내 공강 저장</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">단일 인덱스 JOIN</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">연속 시간 병합</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">1클릭 예약 입력</span>
+          </div>
+        </div>
+
+        <div class="points-col">
+          <article class="point-card">
+            <span class="point-num">1</span>
+            <div>
+              <h2>N+1 쿼리 제거 (SQL 성능)</h2>
+              <p>
+                상품마다 판매자 공강을 반복 조회하지 않고, <code>(day_of_week, hour_slot)</code> 복합 인덱스를 활용한 단일 조인으로 목록 매칭을 <strong>1회 쿼리</strong>로 처리했습니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">2</span>
+            <div>
+              <h2>연속 공강 병합 &amp; 원클릭 UX</h2>
+              <p>
+                <code>FreeTimeService</code>가 1시간 슬롯을 <code>화 13:00~15:00</code>으로 자동 병합하고, <code>Asia/Seoul</code> 기준 가장 가까운 미래 약속 시각을 계산해 예약 폼에 바로 채워줍니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">3</span>
+            <div>
+              <h2>운영 DB 무중단 스키마 확장</h2>
+              <p>
+                기존 Railway MySQL의 <code>sale_listing</code> 뷰를 깨뜨리지 않도록 <code>SchemaIntegrityMigration</code>에서 멱등 <code>ALTER TABLE</code>로 공강 예약 ON/OFF 컬럼을 안전하게 추가했습니다.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Campus ReMarket · Spring Boot 4 + MyBatis + React 19</span>
+        <span class="verify-pill">✔ FreeTimeMatchingTests 통합 검증 (권한 · CSRF · ON/OFF · 원클릭 예약)</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2 ==================== -->
+    <section class="slide" aria-label="슬라이드 2: 핵심 코드 리뷰 2">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">CODE REVIEW 02 · PRODUCTION RELIABILITY</span>
+          <h1>트랜잭션 정합성 기반 사진 삭제 &amp; 운영 안정화</h1>
+          <p class="subtitle">
+            판매글 삭제·수정 시 <strong>DB 커밋 확정 이후에만</strong> 스토리지 파일을 정리해 데이터 불일치와 볼륨 누수를 차단
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>02</span>
+          SLIDE / 03
+        </div>
+      </div>
+
+      <div class="review-grid">
+        <div class="code-panel">
+          <div>
+            <div class="code-header">
+              <span class="code-dots"><i></i><i></i><i></i></span>
+              <span>SalesService.java · schedulePhotoCleanup</span>
+            </div>
+            <pre class="code-body"><span class="code-line">TransactionSynchronizationManager.<span class="fn">registerSynchronization</span>(</span><span class="code-line">    <span class="kw">new</span> TransactionSynchronization() {</span><span class="code-line hl">        @Override</span><span class="code-line hl">        <span class="kw">public void</span> <span class="fn">afterCommit</span>() {</span><span class="code-line">            <span class="kw">for</span> (String url : candidates) {</span><span class="code-line hl">                <span class="kw">if</span> (dao.<span class="fn">countPhotoReferences</span>(url) == 0) {</span><span class="code-line hl">                    photos.<span class="fn">deleteByUrl</span>(url); <span class="cm">// 커밋 확정 후 삭제</span></span><span class="code-line">                }</span><span class="code-line">            }</span><span class="code-line">        }</span><span class="code-line">    });</span></pre>
+          </div>
+
+          <div class="flow-strip" aria-label="사진 영구 삭제 안전 흐름">
+            <span class="flow-step">DB DELETE / UPDATE</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">COMMIT 확정</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">참조 0건 확인</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">볼륨 파일 삭제</span>
+          </div>
+        </div>
+
+        <div class="points-col">
+          <article class="point-card">
+            <span class="point-num">1</span>
+            <div>
+              <h2>트랜잭션 롤백 시 파일 유실 방지</h2>
+              <p>
+                <code>@Transactional</code> 내부에서 파일을 먼저 삭제하면 DB 오류로 롤백될 때 게시글은 남고 사진만 깨집니다. <code>afterCommit()</code> 훅으로 커밋 확정 후에만 물리 파일을 제거합니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">2</span>
+            <div>
+              <h2>참조 카운트 이중 방어 + 고아 파일 배치</h2>
+              <p>
+                다른 게시글이 같은 URL을 참조 중이면 삭제를 건너뛰며, 업로드 후 작성을 취소한 미참조 파일은 <code>ProductPhotoCleanupJob</code>이 24시간 주기로 자동 청소합니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">3</span>
+            <div>
+              <h2>실배포 트러블슈팅을 코드·테스트로 고정</h2>
+              <p>
+                Railway 볼륨 쓰기 권한(<code>RAILWAY_RUN_UID=0</code>), 사진 10MB 미만 제한, 경로 탈출(Path Traversal) 차단까지 실제 운영 이슈를 <code>ProductPhotoUploadTests</code>로 재발 방지했습니다.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>Campus ReMarket · Railway Volume 영구 스토리지 운영</span>
+        <span class="verify-pill">✔ ProductPhotoUploadTests (업로드 · 수정교체 · 삭제정리 · 24h 고아배치 검증)</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3 ==================== -->
+    <section class="slide" aria-label="슬라이드 3: 조장 회고">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">TEAM LEADER RETROSPECTIVE</span>
+          <h1>조장 회고 — AI 협업 검증 · 소감 · 아쉬운 점</h1>
+          <p class="subtitle">
+            단순히 <strong>‘돌아가는 코드’</strong>를 넘어, 실제 사용자가 안심하고 쓸 수 있는 <strong>‘안정적으로 운영되는 서비스’</strong>로 완성하기까지
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>03</span>
+          SLIDE / 03
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <small>CLOUD DEPLOY</small>
+          <strong>Railway 실배포</strong>
+          <span>MySQL + 영구 볼륨 실시간 운영</span>
+        </div>
+        <div class="kpi-card">
+          <small>AUTOMATED TESTS</small>
+          <strong>총 144건 통과</strong>
+          <span>JUnit 129건 · 프론트 15건 (실패 0)</span>
+        </div>
+        <div class="kpi-card">
+          <small>DB INTEGRITY</small>
+          <strong>동시성·정합성 패치</strong>
+          <span>트랜잭션 분리 · 멱등 스키마 보강</span>
+        </div>
+        <div class="kpi-card">
+          <small>CORE VALUE</small>
+          <strong>공강 매칭 완성</strong>
+          <span>시간표 · 필터 · 원클릭 예약 ON/OFF</span>
+        </div>
+      </div>
+
+      <div class="ai-banner">
+        <span class="tag">AI 활용 코드 리뷰 원칙</span>
+        <p>
+          AI로 구현 속도를 높이되, <strong>트랜잭션 경계 · SQL 인덱스 성능 · 운영 DB 무중단 호환성 · 자동화 테스트 통과</strong>는 반드시 직접 검토하고 검증했습니다.
+        </p>
+      </div>
+
+      <div class="retro-grid">
+        <article class="retro-card good">
+          <span class="retro-label">● 소감 · WHAT I LEARNED</span>
+          <p class="retro-quote">
+            클라우드 실배포·DB 정합성 패치·129건(총 144건) 테스트와 운영 트러블슈팅, 사용자 UX 개선까지 끝까지 책임지며 <em>‘안정적으로 운영되는 서비스’</em>를 만드는 역량을 길렀습니다.
+          </p>
+          <div class="retro-tags">
+            <span>#실배포 트러블슈팅</span>
+            <span>#DB 정합성</span>
+            <span>#사용자 시선 UX</span>
+            <span>#끝까지 책임지는 개발</span>
+          </div>
+        </article>
+
+        <article class="retro-card improve">
+          <span class="retro-label">▲ 아쉬운 점 · NEXT IMPROVEMENT</span>
+          <p class="retro-quote">
+            후반부 배포·DB 운영이 조장에게 집중된 점이 아쉬웠으며, 다음에는 초기부터 PR 리뷰와 테스트 서버를 분리해 팀 전체가 운영을 함께 나누고 싶습니다.
+          </p>
+          <div class="retro-tags">
+            <span>#초기 PR 코드리뷰</span>
+            <span>#Staging 서버 분리</span>
+            <span>#운영 경험 분담</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="slide-foot">
+        <span>Campus ReMarket · Team Leader Retrospective</span>
+        <span class="verify-pill">✔ Railway 실배포 · 자동화 테스트 144건 (JUnit 129 · 프론트 15) 통과</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const modeBtn = document.getElementById('modeBtn');
+    let current = 0;
+
+    function renderSlide(index) {
+      current = (index + slides.length) % slides.length;
+      slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
+      counter.textContent = `${current + 1} / ${slides.length}`;
+    }
+
+    prevBtn.addEventListener('click', () => renderSlide(current - 1));
+    nextBtn.addEventListener('click', () => renderSlide(current + 1));
+
+    modeBtn.addEventListener('click', () => {
+      const presenting = document.body.classList.toggle('mode-present');
+      modeBtn.textContent = presenting ? '전체 보기 (3장)' : '발표 모드 (1장씩)';
+      if (presenting) renderSlide(current);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (!document.body.classList.contains('mode-present')) return;
+      if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
+        event.preventDefault();
+        renderSlide(current + 1);
+      } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+        event.preventDefault();
+        renderSlide(current - 1);
+      }
+    });
+  </script>
+</body>
+</html>

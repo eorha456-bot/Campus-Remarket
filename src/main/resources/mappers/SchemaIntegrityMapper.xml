@@ -3,6 +3,10 @@
 <mapper namespace="com.campus.remarket.config.SchemaIntegrityDao">
   <select id="schema" databaseId="mysql" resultType="string">SELECT DATABASE()</select>
   <select id="schema" databaseId="h2" resultType="string">SELECT CURRENT_SCHEMA</select>
+  <select id="hasTable" resultType="long">
+    SELECT COUNT(*) FROM information_schema.tables
+    WHERE table_schema=#{schema} AND LOWER(table_name)=#{table}
+  </select>
   <select id="hasColumn" resultType="long">
     SELECT COUNT(*) FROM information_schema.columns
     WHERE table_schema=#{schema} AND LOWER(table_name)=#{table} AND LOWER(column_name)=#{column}
@@ -13,6 +17,9 @@
   </select>
   <update id="addMemberCredentialsVersion">
     ALTER TABLE member ADD COLUMN credentials_version BIGINT NOT NULL DEFAULT 0
+  </update>
+  <update id="addSalesFreetimeBookingEnabled">
+    ALTER TABLE sales ADD COLUMN freetime_booking_enabled BOOLEAN NOT NULL DEFAULT TRUE
   </update>
   <update id="widenTradeReviewOrderId" databaseId="mysql">
     ALTER TABLE trade_reviews MODIFY COLUMN order_id VARCHAR(64) NOT NULL

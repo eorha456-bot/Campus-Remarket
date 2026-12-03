@@ -29,6 +29,10 @@ public class SchemaIntegrityMigration implements ApplicationRunner {
         if (dao.hasColumn(schema, "member", "credentials_version") == 0) {
             dao.addMemberCredentialsVersion();
         }
+        if (dao.hasTable(schema, "sales") > 0
+                && dao.hasColumn(schema, "sales", "freetime_booking_enabled") == 0) {
+            dao.addSalesFreetimeBookingEnabled();
+        }
         Integer orderIdLength = dao.columnMaxLength(schema, "trade_reviews", "order_id");
         if (orderIdLength != null && orderIdLength < 64) {
             dao.widenTradeReviewOrderId();

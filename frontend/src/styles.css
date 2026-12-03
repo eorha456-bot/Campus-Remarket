@@ -354,6 +354,40 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .settings-consent-check { display: inline-flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; color: #5b3138; cursor: pointer; }
 .settings-consent-check input[type="checkbox"] { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: #a63e4f; flex-shrink: 0; cursor: pointer; }
 
+.page-heading-links { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.product-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.freetime-card-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: #e8f5ee; border: 1px solid #b9dcc7; color: var(--green); font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+.freetime-head-row { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.freetime-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.freetime-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.freetime-grid { width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
+.freetime-grid th { font-size: 12px; font-weight: 700; color: #365048; text-align: center; padding: 4px 2px; }
+.freetime-grid tbody th { width: 42px; background: #f4f8f2; border-radius: 8px; }
+.freetime-grid td { padding: 0; }
+.freetime-cell { width: 100%; height: 34px; border: 1px solid #d5e0d7; border-radius: 8px; background: #fafcf9; color: var(--muted); font-size: 11.5px; font-weight: 700; padding: 0; transition: background .12s, border-color .12s, color .12s; }
+.freetime-cell:hover { border-color: #7ea892; background: #eef6f0; }
+.freetime-cell.selected { background: var(--green); border-color: var(--green); color: white; }
+.freetime-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+
+.freetime-match-card { margin: 20px 0 4px; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: #f8fbf6; display: flex; flex-direction: column; gap: 10px; }
+.freetime-match-card.has-overlap { border-color: #9bc5ad; background: #eef7f1; }
+.freetime-match-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; color: #1f4b3b; }
+.freetime-match-card > p { margin: 0; font-size: 13px; line-height: 1.55; }
+.freetime-overlap-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.freetime-overlap-btn { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 13px; border: 1.5px solid #8ebca3; border-radius: 11px; background: white; color: #1e4b3b; font-size: 13px; font-weight: 700; text-align: left; transition: background .12s, border-color .12s, color .12s, transform .1s; }
+.freetime-overlap-btn:hover:not(:disabled) { border-color: var(--green); background: #f1f9f4; transform: translateY(-1px); }
+.freetime-overlap-btn.selected { background: var(--green); border-color: var(--green); color: white; }
+.freetime-overlap-btn small { font-size: 11px; font-weight: 500; opacity: .82; }
+
+.freetime-toggle-box { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 22px; padding: 14px 16px; border: 1.5px solid #cfdcd1; border-radius: 12px; background: #fafcf9; cursor: pointer; transition: border-color .15s, background .15s; }
+.freetime-toggle-box:hover { border-color: #8cb09a; background: #f3f9f4; }
+.freetime-toggle-box.checked { border-color: var(--green); background: #edf6f0; }
+.freetime-toggle-box input[type="checkbox"] { width: 20px; height: 20px; margin: 2px 0 0; padding: 0; accent-color: var(--green); flex-shrink: 0; cursor: pointer; }
+.freetime-toggle-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.freetime-toggle-copy strong { font-size: 14px; color: #1f4b3b; }
+.freetime-toggle-copy span { font-size: 12.5px; line-height: 1.55; }
+
 @media (max-width: 1000px) {
   .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -10,6 +10,7 @@ import {
   startDiscount,
 } from '../api/products.js';
 import { createTrade } from '../api/trades.js';
+import { getProductFreeTimeMatch } from '../api/freetime.js';
 import { ErrorMessage, formatDateTime, Loading } from '../components/Feedback.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import EngagementBar from '../components/EngagementBar.jsx';
@@ -43,9 +44,15 @@ export default function ProductDetail({ session }) {
   const [actionMsg, setActionMsg] = useState('');
   const deleting = useRef(false);
 
+  const isStudent = session?.authenticated && session.member?.role === 'STUDENT';
   const product = useQuery({
     queryKey: ['product', session.member?.id ?? 'guest', id],
     queryFn: () => getProduct(id),
+  });
+  const freeTimeMatch = useQuery({
+    queryKey: ['freetime-sale-match', session.member?.id ?? 'guest', id],
+    queryFn: () => getProductFreeTimeMatch(id),
+    enabled: Boolean(isStudent && product.data && !ownsProduct(product.data, session)),
   });
 
   const invalidateProduct = async () => {
@@ -105,7 +112,6 @@ export default function ProductDetail({ session }) {
   if (product.isError) return <ErrorMessage error={product.error} retry={() => product.refetch()} />;
   const item = product.data;
   const mine = ownsProduct(item, session);
-  const isStudent = session?.authenticated && session.member?.role === 'STUDENT';
   const canReserve = isStudent && !mine && item.status === '판매중';
   const discountActive = isDiscountActive(item);
   const bumpCooldownHours = getBumpCooldownHours(item);
@@ -113,6 +119,17 @@ export default function ProductDetail({ session }) {
   const rateNum = Math.min(99, Math.max(1, Number(discountRate) || 0));
   const previewPrice = Math.max(0, Math.floor((Number(item.oprice || 0) * (100 - rateNum)) / 100));
   const placePresets = [...new Set([item.location, '학교 정문', '중앙도서관 앞', '학생회관 앞'].filter(Boolean))];
+  const matchData = freeTimeMatch.data;
+
+  function pickOverlapSlot(windowItem) {
+    if (!canReserve) return;
+    if (!meetingPlace.trim() && item.location) {
+      setMeetingPlace(item.location);
+    }
+    setMeetingTime(windowItem.nextMeetingTime || '');
+    setShowReserve(true);
+    setActionMsg(`겹치는 공강(${windowItem.label})으로 약속 시간을 채웠어요. 아래에서 예약을 확정해 주세요.`);
+  }
 
   function handleDelete() {
     if (deleting.current || !canDelete) return;
@@ -136,6 +153,11 @@ export default function ProductDetail({ session }) {
           <div className="inline-meta">
             <span className="badge">{item.status}</span>
             {item.sellerTemperature != null && <span className="badge student">매너온도 {item.sellerTemperature}°C</span>}
+            {item.status === '판매중' && (
+              <span className="badge">
+                {item.freetimeBookingEnabled === false ? '공강 예약 꺼짐' : '🕒 공강 예약 가능'}
+              </span>
+            )}
           </div>
           <p className="price detail-price">
             {(item.currentPrice ?? item.oprice) === 0
@@ -170,6 +192,60 @@ export default function ProductDetail({ session }) {
 
           <h2>상품 이야기</h2>
           <p className="product-description">{item.detail || '등록된 설명이 없어요.'}</p>
+
+          {isStudent && !mine && matchData && (
+            <div className={`freetime-match-card ${matchData.freetimeBookingEnabled !== false && matchData.overlaps?.length > 0 ? 'has-overlap' : ''}`}>
+              <div className="freetime-match-head">
+                <strong>🕒 공강 시간 매칭</strong>
+                <Link className="text-link" to="/mypage#freetime">내 공강 수정 →</Link>
+              </div>
+              {matchData.freetimeBookingEnabled === false || item.freetimeBookingEnabled === false ? (
+                <p className="muted">판매자가 이 판매글의 원클릭 공강 예약 기능을 꺼 두었어요. 아래 거래 예약 버튼으로 약속 시간을 직접 제안해 보세요.</p>
+              ) : matchData.overlaps?.length > 0 ? (
+                <>
+                  <p className="muted">판매자와 겹치는 공강이 있어요! 원하는 시간을 누르면 약속 시간이 자동 입력돼요.</p>
+                  <div className="freetime-overlap-chips">
+                    {matchData.overlaps.map((w) => (
+                      <button
+                        key={`${w.dayOfWeek}-${w.startHour}`}
+                        type="button"
+                        className={`freetime-overlap-btn ${meetingTime === w.nextMeetingTime ? 'selected' : ''}`}
+                        disabled={!canReserve}
+                        onClick={() => pickOverlapSlot(w)}
+                      >
+                        <span>{w.label}</span>
+                        {canReserve && <small>이 시간으로 예약</small>}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : matchData.mySlotCount === 0 ? (
+                <>
+                  <p className="muted">내 공강 시간표를 등록하면 판매자와 겹치는 직거래 시간을 바로 찾아드려요.</p>
+                  {matchData.sellerWindows?.length > 0 && (
+                    <div className="freetime-summary">
+                      <span className="muted">판매자 공강:</span>
+                      {matchData.sellerWindows.map((w) => (
+                        <span key={`${w.dayOfWeek}-${w.startHour}`} className="badge">{w.label}</span>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : matchData.sellerSlotCount === 0 ? (
+                <p className="muted">판매자가 아직 공강 시간표를 등록하지 않았어요. 아래에서 직접 약속 시간을 제안해 보세요.</p>
+              ) : (
+                <>
+                  <p className="muted">현재 등록된 공강 중 겹치는 시간이 없어요. 판매자 공강을 참고해 약속을 잡아보세요.</p>
+                  <div className="freetime-summary">
+                    <span className="muted">판매자 공강:</span>
+                    {matchData.sellerWindows.map((w) => (
+                      <span key={`${w.dayOfWeek}-${w.startHour}`} className="badge">{w.label}</span>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
 
           {actionMsg && <p className="success-message">{actionMsg}</p>}
 

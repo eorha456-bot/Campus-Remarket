@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CATEGORIES, getProducts } from '../api/products.js';
+import { getMatchingProductIds } from '../api/freetime.js';
 import { getEngagementState, toggleEngagement } from '../api/social.js';
 import { ErrorMessage, Loading } from '../components/Feedback.jsx';
 import ProductImage from '../components/ProductImage.jsx';
@@ -48,9 +49,11 @@ export default function ProductList({ session }) {
   const [category, setCategory] = useState('전체');
   const [sort, setSort] = useState('default');
   const [discountOnly, setDiscountOnly] = useState(false);
+  const [freeTimeOnly, setFreeTimeOnly] = useState(false);
   const [slideIdx, setSlideIdx] = useState(0);
   const [campusPhotoOk, setCampusPhotoOk] = useState(true);
 
+  const isStudent = Boolean(session?.authenticated && session?.member?.role === 'STUDENT');
   const schoolName = session?.member?.schoolName || '';
   const campusPhotoUrl = schoolName ? `/school-photos/${encodeURIComponent(schoolName)}.jpg` : '';
 
@@ -122,14 +125,26 @@ export default function ProductList({ session }) {
     },
   });
 
+  const freeTimeMatchQuery = useQuery({
+    queryKey: ['freetime-matches', session.member?.id ?? 'guest'],
+    queryFn: getMatchingProductIds,
+    enabled: isStudent,
+  });
+
   const engagementMap = engagementQuery.data || {};
   const discountedCount = allItems.filter((p) => isDiscountActive(p)).length;
+  const mySlotCount = freeTimeMatchQuery.data?.mySlotCount ?? 0;
+  const matchingIdSet = new Set((freeTimeMatchQuery.data?.matchingSaleIds || []).map(Number));
+  const isFreeTimeMatched = (product) =>
+    isStudent && matchingIdSet.has(Number(product.selno)) && (!product.status || product.status === '판매중');
+  const matchingCount = allItems.filter((p) => isFreeTimeMatched(p)).length;
 
   const visible = allItems.filter((product) => {
     const matchesCategory = category === '전체' || product.category === category;
     const matchesDiscount = !discountOnly || isDiscountActive(product);
+    const matchesFreeTime = !isStudent || !freeTimeOnly || isFreeTimeMatched(product);
     const words = `${product.name} ${product.detail || ''} ${product.location || ''}`.toLocaleLowerCase();
-    return matchesCategory && matchesDiscount && words.includes(search.trim().toLocaleLowerCase());
+    return matchesCategory && matchesDiscount && matchesFreeTime && words.includes(search.trim().toLocaleLowerCase());
   });
   if (sort !== 'default') {
     visible.sort((a, b) => {
@@ -211,7 +226,10 @@ export default function ProductList({ session }) {
             <h2 id="products-title">이번 학기, 가볍게 준비해요</h2>
             <p className="muted">{schoolName ? `${schoolName} 이웃들이 올린 물건을 만나보세요.` : '학교 이웃들이 올린 물건을 만나보세요.'}</p>
           </div>
-          <Link className="text-link" to="/calendar">우리 학교 일정 보기 ↗</Link>
+          <div className="page-heading-links">
+            {isStudent && <Link className="text-link" to="/mypage#freetime">🕒 내 공강 설정 ↗</Link>}
+            <Link className="text-link" to="/calendar">우리 학교 일정 보기 ↗</Link>
+          </div>
         </div>
         <div className="listing-controls">
           <label className="search-field">
@@ -236,6 +254,22 @@ export default function ProductList({ session }) {
           >
             🔥 타임 할인만 {discountedCount > 0 ? `(${discountedCount})` : ''}
           </button>
+          {isStudent && (
+            freeTimeMatchQuery.isSuccess && mySlotCount === 0 ? (
+              <button type="button" onClick={() => navigate('/mypage#freetime')}>
+                🕒 공강 등록하고 매칭
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-pressed={freeTimeOnly}
+                className={freeTimeOnly ? 'selected' : ''}
+                onClick={() => setFreeTimeOnly((v) => !v)}
+              >
+                🕒 공강 겹치는 상품만 {matchingCount > 0 ? `(${matchingCount})` : ''}
+              </button>
+            )
+          )}
         </div>
         {products.isPending ? <Loading /> : products.isError ? (
           <ErrorMessage error={products.error} retry={() => products.refetch()} />
@@ -244,15 +278,35 @@ export default function ProductList({ session }) {
             <p className="result-count" role="status">총 {visible.length}개의 캠퍼스 물건</p>
             {visible.length === 0 ? (
               <div className="panel feedback">
-                <h3>{products.data.length ? '검색 결과가 없어요' : '아직 등록된 물건이 없어요'}</h3>
-                <p className="muted">{products.data.length ? '다른 검색어나 카테고리를 선택해 보세요.' : '사용하지 않는 물건을 이웃과 나눠 보세요.'}</p>
-                <Link className="button" to="/products/new">첫 판매글 등록하기</Link>
+                <h3>
+                  {freeTimeOnly && isStudent
+                    ? '공강이 겹치는 판매글이 없어요'
+                    : products.data.length
+                      ? '검색 결과가 없어요'
+                      : '아직 등록된 물건이 없어요'}
+                </h3>
+                <p className="muted">
+                  {freeTimeOnly && isStudent
+                    ? '내 공강 시간을 더 추가하거나 필터를 해제해 전체 상품을 확인해 보세요.'
+                    : products.data.length
+                      ? '다른 검색어나 카테고리를 선택해 보세요.'
+                      : '사용하지 않는 물건을 이웃과 나눠 보세요.'}
+                </p>
+                {freeTimeOnly && isStudent ? (
+                  <div className="form-actions" style={{ justifyContent: 'center' }}>
+                    <button type="button" className="button" onClick={() => setFreeTimeOnly(false)}>전체 상품 보기</button>
+                    <Link className="button primary" to="/mypage#freetime">내 공강 수정하기</Link>
+                  </div>
+                ) : (
+                  <Link className="button" to="/products/new">첫 판매글 등록하기</Link>
+                )}
               </div>
             ) : (
               <div className="product-grid">
                 {visible.map((product) => {
                   const state = engagementMap[String(product.selno)] || { liked: false, likeCount: 0 };
                   const discounted = isDiscountActive(product);
+                  const freeTimeMatched = isFreeTimeMatched(product);
                   const exposure = getExposureTag(product);
                   const finalPrice = product.currentPrice ?? product.oprice;
                   return (
@@ -280,7 +334,10 @@ export default function ProductList({ session }) {
                           )}
                         </div>
                         <div className="product-body">
-                          <span className="product-category">{product.category}</span>
+                          <div className="product-card-meta">
+                            <span className="product-category">{product.category}</span>
+                            {freeTimeMatched && <span className="freetime-card-pill">🕒 공강 매칭</span>}
+                          </div>
                           <h3>{product.name}</h3>
                           <div className="price-row">
                             <strong className="price">

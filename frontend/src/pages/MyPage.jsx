@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   changePassword,
@@ -9,17 +9,30 @@ import {
   updateStudentStatus,
   withdrawAccount,
 } from '../api/auth.js';
+import {
+  FREE_TIME_DAYS,
+  FREE_TIME_HOURS,
+  getMyFreeTime,
+  saveMyFreeTime,
+  slotKey,
+} from '../api/freetime.js';
 import { getNotificationSettings, updateNotificationSettings } from '../api/social.js';
 import { ErrorMessage, Loading, roleLabel } from '../components/Feedback.jsx';
 
 export default function MyPage({ session }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const meQuery = useQuery({ queryKey: ['me'], queryFn: getMe, enabled: Boolean(session?.authenticated) });
   const isStudent = session?.authenticated && session.member?.role === 'STUDENT';
   const notifQuery = useQuery({
     queryKey: ['notification-settings'],
     queryFn: getNotificationSettings,
+    enabled: isStudent,
+  });
+  const freeTimeQuery = useQuery({
+    queryKey: ['my-freetime', session?.member?.id],
+    queryFn: getMyFreeTime,
     enabled: isStudent,
   });
 
@@ -33,6 +46,7 @@ export default function MyPage({ session }) {
   const [withdrawPw, setWithdrawPw] = useState('');
   const [withdrawConsent, setWithdrawConsent] = useState(false);
   const [notif, setNotif] = useState({ email: '', phone: '', smsEnabled: true, emailEnabled: true, kakaoEnabled: true });
+  const [selectedSlots, setSelectedSlots] = useState(() => new Set());
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
@@ -54,6 +68,20 @@ export default function MyPage({ session }) {
       });
     }
   }, [notifQuery.data]);
+
+  useEffect(() => {
+    if (freeTimeQuery.data?.slots) {
+      setSelectedSlots(
+        new Set(freeTimeQuery.data.slots.map((s) => slotKey(s.dayOfWeek, s.hourSlot))),
+      );
+    }
+  }, [freeTimeQuery.data]);
+
+  useEffect(() => {
+    if (location.hash === '#freetime') {
+      document.getElementById('freetime')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [location.hash, meQuery.data]);
 
   const saveName = useMutation({
     mutationFn: () => updateName(name.trim()),
@@ -97,6 +125,32 @@ export default function MyPage({ session }) {
       setNotice('알림 수신 설정을 저장했어요.');
     },
   });
+
+  const saveFreeTime = useMutation({
+    mutationFn: () => {
+      const slots = Array.from(selectedSlots).map((key) => {
+        const [dayOfWeek, hourSlot] = key.split('-').map(Number);
+        return { dayOfWeek, hourSlot };
+      });
+      return saveMyFreeTime(slots);
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['my-freetime', session?.member?.id], updated);
+      queryClient.invalidateQueries({ queryKey: ['freetime-matches'] });
+      queryClient.invalidateQueries({ queryKey: ['freetime-sale-match'] });
+      setNotice(`공강 시간표를 저장했어요. (${updated.slots?.length ?? 0}시간 선택)`);
+    },
+  });
+
+  function toggleFreeSlot(day, hour) {
+    const key = slotKey(day, hour);
+    setSelectedSlots((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   const doWithdraw = useMutation({
     mutationFn: () => withdrawAccount(withdrawPw),
@@ -261,6 +315,81 @@ export default function MyPage({ session }) {
               </button>
             </div>
             {saveNotif.isError && <ErrorMessage error={saveNotif.error} />}
+          </section>
+        )}
+
+        {isStudent && (
+          <section id="freetime" className="panel settings-card settings-card-wide">
+            <div className="settings-card-head freetime-head-row">
+              <div>
+                <h2>내 공강 시간표 ({selectedSlots.size}시간 선택)</h2>
+                <p className="muted">거래 가능한 공강 시간을 눌러 선택하면, 같은 학교 판매자와 겹치는 공강을 자동으로 매칭해 드려요.</p>
+              </div>
+              <div className="freetime-head-actions">
+                <button
+                  type="button"
+                  className="button small"
+                  disabled={selectedSlots.size === 0 || saveFreeTime.isPending}
+                  onClick={() => setSelectedSlots(new Set())}
+                >
+                  초기화
+                </button>
+                <button
+                  type="button"
+                  className="button small primary"
+                  disabled={saveFreeTime.isPending}
+                  onClick={() => saveFreeTime.mutate()}
+                >
+                  {saveFreeTime.isPending ? '저장 중…' : '공강 시간표 저장'}
+                </button>
+              </div>
+            </div>
+
+            <div className="freetime-table-wrap">
+              <table className="freetime-grid" aria-label="요일별 공강 시간표">
+                <thead>
+                  <tr>
+                    <th scope="col">요일</th>
+                    {FREE_TIME_HOURS.map((hour) => (
+                      <th key={hour} scope="col">{String(hour).padStart(2, '0')}시</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {FREE_TIME_DAYS.map(({ day, label }) => (
+                    <tr key={day}>
+                      <th scope="row">{label}</th>
+                      {FREE_TIME_HOURS.map((hour) => {
+                        const active = selectedSlots.has(slotKey(day, hour));
+                        return (
+                          <td key={hour}>
+                            <button
+                              type="button"
+                              className={`freetime-cell ${active ? 'selected' : ''}`}
+                              aria-pressed={active}
+                              aria-label={`${label}요일 ${hour}시~${hour + 1}시 공강 ${active ? '선택됨' : '선택 안 됨'}`}
+                              onClick={() => toggleFreeSlot(day, hour)}
+                            >
+                              {active ? '공강' : ''}
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {(freeTimeQuery.data?.windows || []).length > 0 && (
+              <div className="freetime-summary">
+                <span className="muted">저장된 공강:</span>
+                {freeTimeQuery.data.windows.map((w) => (
+                  <span key={`${w.dayOfWeek}-${w.startHour}`} className="badge">{w.label}</span>
+                ))}
+              </div>
+            )}
+            {saveFreeTime.isError && <ErrorMessage error={saveFreeTime.error} />}
           </section>
         )}
 

@@ -28,14 +28,15 @@
         <result property="bumpedAt" column="bumped_at"/>
         <result property="currentPrice" column="current_price"/>
         <result property="exposurePriority" column="exposure_priority"/>
+        <result property="freetimeBookingEnabled" column="freetime_booking_enabled"/>
     </resultMap>
-    <sql id="listing">SELECT l.*,m.name AS seller_name,sc.name AS seller_school_name FROM sale_listing l LEFT JOIN member m ON m.id=l.seller_member_id LEFT JOIN school sc ON sc.id=m.school_id</sql>
+    <sql id="listing">SELECT l.*,s.freetime_booking_enabled,m.name AS seller_name,sc.name AS seller_school_name FROM sale_listing l INNER JOIN sales s ON s.selno=l.selno LEFT JOIN member m ON m.id=l.seller_member_id LEFT JOIN school sc ON sc.id=m.school_id</sql>
     <sql id="orderListing">
-        ORDER BY exposure_priority,
-            CASE WHEN exposure_priority=0 THEN regtime END DESC,
-            CASE WHEN exposure_priority=1 THEN bumped_at END DESC,
-            CASE WHEN exposure_priority=2 THEN seller_temperature END DESC,
-            regtime DESC, selno DESC
+        ORDER BY l.exposure_priority,
+            CASE WHEN l.exposure_priority=0 THEN l.regtime END DESC,
+            CASE WHEN l.exposure_priority=1 THEN l.bumped_at END DESC,
+            CASE WHEN l.exposure_priority=2 THEN l.seller_temperature END DESC,
+            l.regtime DESC, l.selno DESC
     </sql>
     <select id="selectAll" resultMap="dto">
         <include refid="listing"/> <include refid="orderListing"/>
@@ -56,10 +57,10 @@
     <select id="countAll" resultType="long">SELECT COUNT(*) FROM sales</select>
     <select id="selectOne" resultMap="dto"><include refid="listing"/> WHERE l.selno=#{id}</select>
     <insert id="insert" parameterType="SalesDto" useGeneratedKeys="true" keyProperty="selno">
-        INSERT INTO sales (school_id,seller,seller_member_id,category,name,oprice,buyprice,wishprice,detail,location,photo1,photo2,photo3,icon) VALUES (#{schoolId},#{seller},#{sellerMemberId},#{category},#{name},#{oprice},#{buyprice},#{wishprice},#{detail},#{location},#{photo1},#{photo2},#{photo3},#{icon})
+        INSERT INTO sales (school_id,seller,seller_member_id,category,name,oprice,buyprice,wishprice,detail,location,photo1,photo2,photo3,icon,freetime_booking_enabled) VALUES (#{schoolId},#{seller},#{sellerMemberId},#{category},#{name},#{oprice},#{buyprice},#{wishprice},#{detail},#{location},#{photo1},#{photo2},#{photo3},#{icon},COALESCE(#{freetimeBookingEnabled}, TRUE))
     </insert>
     <update id="update" parameterType="SalesDto">
-        UPDATE sales SET category=#{category}, name=#{name}, oprice=#{oprice}, buyprice=#{buyprice}, wishprice=#{wishprice}, detail=#{detail}, location=#{location}, photo1=#{photo1}, photo2=#{photo2}, photo3=#{photo3} WHERE selno=#{selno}
+        UPDATE sales SET category=#{category}, name=#{name}, oprice=#{oprice}, buyprice=#{buyprice}, wishprice=#{wishprice}, detail=#{detail}, location=#{location}, photo1=#{photo1}, photo2=#{photo2}, photo3=#{photo3}, freetime_booking_enabled=COALESCE(#{freetimeBookingEnabled}, TRUE) WHERE selno=#{selno}
     </update>
     <delete id="delete">DELETE FROM sales WHERE selno=#{id}</delete>
 
