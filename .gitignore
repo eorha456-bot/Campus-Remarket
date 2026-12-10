@@ -62,3 +62,7 @@ out/
 /e2e/node_modules/
 /e2e/test-results/
 
+### Submission Bundle & Presentation Temp/Archive ###
+/submission/
+/docs/archive/
+~$*

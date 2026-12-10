@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>캠퍼스 리마켓 — 핵심 코드 리뷰 &amp; 조장 회고</title>
+  <title>캠퍼스 리마켓 — 4인 팀원별 핵심 코드 리뷰 &amp; 회고 (12 Slides)</title>
   <style>
     :root {
       --green: #24654f;
@@ -42,45 +42,71 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 10px 24px;
-      background: rgba(255, 255, 255, 0.92);
+      gap: 10px;
+      padding: 9px 20px;
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
     }
 
     .toolbar-brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13.5px;
       color: var(--green-dark);
     }
 
     .toolbar-brand .mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
       background: var(--green);
       color: #f4eac6;
       display: grid;
       place-items: center;
       font-family: Georgia, serif;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
     }
 
-    .toolbar-hint {
-      font-size: 12px;
-      font-weight: 500;
+    .speaker-tabs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .speaker-tab {
+      border: 1px solid #cbd7ce;
+      background: #f6faf7;
       color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+
+    .speaker-tab:hover {
+      background: var(--green-soft);
+      border-color: var(--green-line);
+      color: var(--green-dark);
+    }
+
+    .speaker-tab.active {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
     }
 
     .toolbar-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
@@ -88,9 +114,9 @@
       border: 1px solid #cbd7ce;
       background: #ffffff;
       color: var(--ink);
-      border-radius: 9px;
-      padding: 7px 13px;
-      font-size: 13px;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
       transition: background 0.14s, border-color 0.14s, color 0.14s;
@@ -114,10 +140,10 @@
     }
 
     .slide-counter {
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 12.5px;
+      font-weight: 800;
       color: var(--muted);
-      min-width: 56px;
+      min-width: 58px;
       text-align: center;
     }
 
@@ -127,13 +153,13 @@
       flex-direction: column;
       align-items: center;
       gap: 28px;
-      padding: 28px 20px 56px;
+      padding: 24px 20px 56px;
     }
 
     body.mode-present .deck {
       min-height: calc(100vh - 53px);
       justify-content: center;
-      padding: 20px;
+      padding: 18px;
     }
 
     body.mode-present .slide {
@@ -152,7 +178,7 @@
       border: 1px solid #d5dfd6;
       border-radius: 22px;
       box-shadow: 0 18px 46px rgba(24, 56, 44, 0.10);
-      padding: 40px 48px 34px;
+      padding: 36px 46px 30px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -170,6 +196,18 @@
       background: linear-gradient(90deg, var(--green) 0%, #3d8c6f 65%, #b3c9a7 100%);
     }
 
+    .slide[data-speaker="남상우"]::before {
+      background: linear-gradient(90deg, #4b3d7a 0%, #6e5ca8 65%, #b8addb 100%);
+    }
+
+    .slide[data-speaker="김예솔"]::before {
+      background: linear-gradient(90deg, #1d5d7a 0%, #3381a3 65%, #9ecadd 100%);
+    }
+
+    .slide[data-speaker="이용호"]::before {
+      background: linear-gradient(90deg, #b85324 0%, #d8713c 65%, #efc09e 100%);
+    }
+
     /* 슬라이드 헤더 */
     .slide-head {
       display: flex;
@@ -182,30 +220,48 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 12px;
+      padding: 4px 12px;
       border-radius: 999px;
       background: var(--green-soft);
       border: 1px solid var(--green-line);
       color: var(--green);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
-      letter-spacing: 0.06em;
-      margin-bottom: 10px;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .slide[data-speaker="남상우"] .eyebrow {
+      background: #f1eefb;
+      border-color: #cfc6eb;
+      color: #4b3d7a;
+    }
+
+    .slide[data-speaker="김예솔"] .eyebrow {
+      background: #eaf5fa;
+      border-color: #b7dceb;
+      color: #1d5d7a;
+    }
+
+    .slide[data-speaker="이용호"] .eyebrow {
+      background: #fdf0e8;
+      border-color: #f1c6ab;
+      color: #b85324;
     }
 
     .slide-head h1 {
-      margin: 0 0 6px;
-      font-size: 31px;
-      line-height: 1.25;
+      margin: 0 0 5px;
+      font-size: 29px;
+      line-height: 1.24;
       letter-spacing: -0.03em;
       color: var(--ink);
     }
 
     .slide-head .subtitle {
       margin: 0;
-      font-size: 15px;
+      font-size: 14.5px;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.48;
     }
 
     .slide-head .subtitle strong {
@@ -215,27 +271,31 @@
     .slide-badge {
       flex-shrink: 0;
       text-align: right;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
       font-weight: 700;
     }
 
     .slide-badge span {
       display: block;
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 900;
       color: var(--green);
       line-height: 1.1;
     }
 
+    .slide[data-speaker="남상우"] .slide-badge span { color: #4b3d7a; }
+    .slide[data-speaker="김예솔"] .slide-badge span { color: #1d5d7a; }
+    .slide[data-speaker="이용호"] .slide-badge span { color: #b85324; }
+
     /* 2단 코드 리뷰 레이아웃 */
     .review-grid {
       display: grid;
-      grid-template-columns: 1.12fr 0.88fr;
-      gap: 24px;
+      grid-template-columns: 1.14fr 0.86fr;
+      gap: 22px;
       align-items: stretch;
       flex: 1;
-      margin: 18px 0 14px;
+      margin: 16px 0 12px;
       min-height: 0;
     }
 
@@ -243,7 +303,7 @@
     .code-panel {
       background: var(--code-bg);
       border-radius: 16px;
-      padding: 18px 20px;
+      padding: 16px 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -257,10 +317,10 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding-bottom: 12px;
-      margin-bottom: 12px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      font-size: 12.5px;
+      font-size: 12px;
       color: #9ec0b2;
       font-family: "Cascadia Code", "Consolas", monospace;
     }
@@ -276,7 +336,6 @@
       height: 9px;
       border-radius: 50%;
       display: inline-block;
-      background: rgba(255, 255, 255, 0.24);
     }
 
     .code-dots i:first-child { background: #e67c73; }
@@ -286,8 +345,8 @@
     .code-body {
       margin: 0;
       font-family: "Cascadia Code", "Consolas", "D2Coding", monospace;
-      font-size: 13.2px;
-      line-height: 1.62;
+      font-size: 12.6px;
+      line-height: 1.56;
       overflow-x: auto;
       white-space: pre;
       flex: 1;
@@ -317,10 +376,10 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      margin-top: 14px;
-      padding-top: 12px;
+      margin-top: 12px;
+      padding-top: 10px;
       border-top: 1px solid rgba(255, 255, 255, 0.1);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       color: #d4eee2;
     }
@@ -328,7 +387,7 @@
     .flow-step {
       flex: 1;
       text-align: center;
-      padding: 6px 8px;
+      padding: 5px 6px;
       border-radius: 8px;
       background: rgba(255, 255, 255, 0.08);
       white-space: nowrap;
@@ -349,7 +408,7 @@
     .points-col {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
       justify-content: space-between;
     }
 
@@ -358,20 +417,20 @@
       background: #ffffff;
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 15px 18px;
+      padding: 13px 16px;
       display: flex;
-      gap: 13px;
+      gap: 12px;
       align-items: flex-start;
       box-shadow: 0 3px 12px rgba(24, 56, 44, 0.04);
     }
 
     .point-num {
-      width: 28px;
-      height: 28px;
-      border-radius: 9px;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
       background: var(--green);
       color: #ffffff;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       display: grid;
       place-items: center;
@@ -379,17 +438,21 @@
       margin-top: 1px;
     }
 
+    .slide[data-speaker="남상우"] .point-num { background: #4b3d7a; }
+    .slide[data-speaker="김예솔"] .point-num { background: #1d5d7a; }
+    .slide[data-speaker="이용호"] .point-num { background: #b85324; }
+
     .point-card h2 {
-      margin: 0 0 5px;
-      font-size: 15.5px;
+      margin: 0 0 4px;
+      font-size: 15px;
       color: var(--ink);
       letter-spacing: -0.02em;
     }
 
     .point-card p {
       margin: 0;
-      font-size: 13px;
-      line-height: 1.58;
+      font-size: 12.6px;
+      line-height: 1.54;
       color: var(--muted);
     }
 
@@ -399,58 +462,74 @@
       padding: 1px 5px;
       border-radius: 5px;
       font-family: "Cascadia Code", "Consolas", monospace;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
     }
 
-    /* 슬라이드 3: 회고 레이아웃 */
+    /* 회고 레이아웃 */
     .kpi-strip {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-      margin-top: 16px;
+      gap: 13px;
+      margin-top: 14px;
     }
 
     .kpi-card {
       background: #ffffff;
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 14px 16px;
+      padding: 13px 15px;
     }
 
     .kpi-card small {
       display: block;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--muted);
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
 
     .kpi-card strong {
       display: block;
-      font-size: 21px;
+      font-size: 19.5px;
       font-weight: 900;
       color: var(--green);
       letter-spacing: -0.03em;
     }
 
+    .slide[data-speaker="남상우"] .kpi-card strong { color: #4b3d7a; }
+    .slide[data-speaker="김예솔"] .kpi-card strong { color: #1d5d7a; }
+    .slide[data-speaker="이용호"] .kpi-card strong { color: #b85324; }
+
     .kpi-card span {
       display: block;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
       margin-top: 3px;
     }
 
     .ai-banner {
-      margin: 14px 0;
-      padding: 15px 20px;
+      margin: 12px 0;
+      padding: 13px 18px;
       border-radius: 14px;
       background: linear-gradient(90deg, #204f3e 0%, #2a6c54 100%);
       color: #f2f8f4;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 18px;
+      gap: 16px;
+    }
+
+    .slide[data-speaker="남상우"] .ai-banner {
+      background: linear-gradient(90deg, #3c3064 0%, #57478b 100%);
+    }
+
+    .slide[data-speaker="김예솔"] .ai-banner {
+      background: linear-gradient(90deg, #174c64 0%, #266c8c 100%);
+    }
+
+    .slide[data-speaker="이용호"] .ai-banner {
+      background: linear-gradient(90deg, #984119 0%, #c15b2b 100%);
     }
 
     .ai-banner .tag {
@@ -458,15 +537,15 @@
       padding: 5px 12px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.16);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       color: #f4eac6;
     }
 
     .ai-banner p {
       margin: 0;
-      font-size: 14.5px;
-      line-height: 1.5;
+      font-size: 14px;
+      line-height: 1.48;
       flex: 1;
     }
 
@@ -477,18 +556,18 @@
     .retro-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 18px;
+      gap: 16px;
       flex: 1;
       margin-bottom: 10px;
     }
 
     .retro-card {
       border-radius: 16px;
-      padding: 24px 26px;
+      padding: 20px 24px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
     }
 
     .retro-card.good {
@@ -505,7 +584,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       letter-spacing: 0.03em;
     }
@@ -515,8 +594,8 @@
 
     .retro-quote {
       margin: 0;
-      font-size: 17.5px;
-      line-height: 1.68;
+      font-size: 16px;
+      line-height: 1.64;
       font-weight: 700;
       color: var(--ink);
       letter-spacing: -0.02em;
@@ -533,15 +612,15 @@
     .retro-tags {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
+      gap: 6px;
     }
 
     .retro-tags span {
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.88);
       border: 1px solid rgba(30, 53, 47, 0.12);
       color: var(--ink);
     }
@@ -551,9 +630,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-top: 10px;
+      padding-top: 9px;
       border-top: 1px solid var(--line);
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
       font-weight: 600;
     }
@@ -566,47 +645,20 @@
       font-weight: 700;
     }
 
-    /* 반응형 (좁은 화면에서 보기) */
     @media (max-width: 980px) {
-      .toolbar-hint { display: none; }
-      .slide {
-        aspect-ratio: auto;
-        padding: 26px 22px;
-      }
-      .review-grid,
-      .retro-grid {
-        grid-template-columns: 1fr;
-      }
-      .kpi-strip {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .slide-head h1 {
-        font-size: 23px;
-      }
-      .ai-banner {
-        flex-direction: column;
-        align-items: flex-start;
-      }
+      .slide { aspect-ratio: auto; padding: 24px 20px; }
+      .review-grid, .retro-grid { grid-template-columns: 1fr; }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .slide-head h1 { font-size: 22px; }
+      .ai-banner { flex-direction: column; align-items: flex-start; }
     }
 
-    /* PDF 저장 / 인쇄 시 1페이지 = 1슬라이드 */
     @media print {
-      @page {
-        size: 1280px 720px;
-        margin: 0;
-      }
-      body {
-        background: #ffffff;
-      }
-      .toolbar {
-        display: none !important;
-      }
-      .deck {
-        padding: 0;
-        gap: 0;
-      }
-      body.mode-present .slide,
-      .slide {
+      @page { size: 1280px 720px; margin: 0; }
+      body { background: #ffffff; }
+      .toolbar { display: none !important; }
+      .deck { padding: 0; gap: 0; }
+      body.mode-present .slide, .slide {
         display: flex !important;
         width: 1280px;
         height: 720px;
@@ -616,10 +668,7 @@
         page-break-after: always;
         break-after: page;
       }
-      .slide:last-child {
-        page-break-after: auto;
-        break-after: auto;
-      }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
     }
   </style>
 </head>
@@ -627,32 +676,726 @@
   <header class="toolbar">
     <div class="toolbar-brand">
       <span class="mark">R</span>
-      <span>캠퍼스 리마켓 · 핵심 코드 리뷰 &amp; 조장 회고</span>
-      <span class="toolbar-hint">· 키보드 ← / → 전환</span>
+      <span>캠퍼스 리마켓 · 4인 균형 코드 리뷰 &amp; 회고</span>
     </div>
+
+    <div class="speaker-tabs" role="tablist" aria-label="발표자 바로가기">
+      <button type="button" class="speaker-tab active" data-jump="0">① 남상우 (1~3)</button>
+      <button type="button" class="speaker-tab" data-jump="3">② 김예솔 (4~6)</button>
+      <button type="button" class="speaker-tab" data-jump="6">③ 이용호 (7~9)</button>
+      <button type="button" class="speaker-tab" data-jump="9">④ 이광빈 (10~12)</button>
+    </div>
+
     <div class="toolbar-controls">
       <button type="button" class="ctrl-btn" id="prevBtn">← 이전</button>
-      <span class="slide-counter" id="counter">1 / 3</span>
+      <span class="slide-counter" id="counter">1 / 12</span>
       <button type="button" class="ctrl-btn" id="nextBtn">다음 →</button>
-      <button type="button" class="ctrl-btn" id="modeBtn">전체 보기 (3장)</button>
+      <button type="button" class="ctrl-btn" id="modeBtn">전체 보기 (12장)</button>
       <button type="button" class="ctrl-btn primary" onclick="window.print()">PDF 저장 / 인쇄</button>
     </div>
   </header>
 
   <main class="deck">
-    <!-- ==================== SLIDE 1 ==================== -->
-    <section class="slide active" aria-label="슬라이드 1: 핵심 코드 리뷰 1">
+    <!-- ==================== PART 1: 남상우 (SLIDE 01 ~ 03) ==================== -->
+    <section class="slide active" data-speaker="남상우" aria-label="슬라이드 1: 남상우 코드리뷰 1">
       <div class="slide-head">
         <div>
-          <span class="eyebrow">CODE REVIEW 01 · CORE FEATURE</span>
-          <h1>공강 시간 매칭 &amp; 원클릭 직거래 예약</h1>
+          <span class="eyebrow">PART 01 · 남상우 · 회원 · 인증 설계</span>
+          <h1>4-Role 통합 회원 테이블 &amp; 학교별 중복 가입 차단</h1>
           <p class="subtitle">
-            같은 캠퍼스 학생 간 겹치는 공강을 <strong>단일 인덱스 조인</strong>으로 찾고, 판매글별 <strong>ON/OFF 토글</strong>까지 안전하게 반영
+            학생·사장·매니저·관리자를 단일 <code>member</code>로 통합하고, <strong>account_key · 사업자번호 정규화</strong>로 다중 학교 충돌 원천 차단
           </p>
         </div>
         <div class="slide-badge">
           <span>01</span>
-          SLIDE / 03
+          SLIDE / 12
+        </div>
+      </div>
+
+      <div class="review-grid">
+        <div class="code-panel">
+          <div>
+            <div class="code-header">
+              <span class="code-dots"><i></i><i></i><i></i></span>
+              <span>Member.java · MemberService.signupOwner()</span>
+            </div>
+            <pre class="code-body"><span class="code-line"><span class="cm">// 1) 학교마다 같은 학번이 있어도 충돌 없는 account_key 규칙</span></span><span class="code-line hl"><span class="kw">String</span> accountKey = Member.<span class="fn">accountKey</span>(schoolId, studentNo);</span><span class="code-line"><span class="cm">// 학생 → "1:20261234"  |  사장·매니저·관리자 → "staff:owner1"</span></span><span class="code-line"></span><span class="code-line"><span class="cm">// 2) 사업자번호 하이픈 유무 통일 후 DB UNIQUE 이중 방어</span></span><span class="code-line hl">bizNo = bizNo.<span class="fn">replaceAll</span>(<span class="str">"[^0-9]"</span>, <span class="str">""</span>)</span><span class="code-line hl">             .<span class="fn">replaceFirst</span>(<span class="str">"(\\d{3})(\\d{2})(\\d{5})"</span>, <span class="str">"$1-$2-$3"</span>);</span><span class="code-line"><span class="kw">if</span> (members.<span class="fn">existsByBusinessNo</span>(bizNo))</span><span class="code-line">    <span class="kw">throw</span> <span class="fn">conflict</span>(<span class="str">"이미 등록된 사업자번호예요."</span>); <span class="cm">// 409</span></span><span class="code-line"></span><span class="code-line"><span class="cm">// 3) 서버 측 학교 이메일 6자리 인증 최종 검증</span></span><span class="code-line hl"><span class="kw">if</span> (!v.<span class="fn">isVerified</span>() || v.<span class="fn">isExpired</span>())</span><span class="code-line">    <span class="kw">throw</span> <span class="fn">bad</span>(<span class="str">"이메일 인증을 먼저 해 주세요."</span>);</span></pre>
+          </div>
+
+          <div class="flow-strip" aria-label="회원가입 검증 흐름">
+            <span class="flow-step">Role별 팩토리 생성</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">account_key UNIQUE</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">사업자번호 정규화</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">서버 이메일 인증</span>
+          </div>
+        </div>
+
+        <div class="points-col">
+          <article class="point-card">
+            <span class="point-num">1</span>
+            <div>
+              <h2>단일 테이블 4-Role + 자기 참조</h2>
+              <p>
+                학생·사장·매니저·관리자를 <code>member</code> 한 테이블에 두고 <code>Role</code>로 구분해 로그인·비번 변경 중복을 제거했으며, 사장-매니저는 <code>owner_id</code> 자기 참조로 연결했습니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">2</span>
+            <div>
+              <h2>다중 캠퍼스 학번·사업자번호 중복 차단</h2>
+              <p>
+                인하대와 인천대에 동일 학번이 존재해도 <code>학교번호:학번</code> 키로 구분되고, <code>1234567890</code>과 <code>123-45-67890</code>을 같은 형태로 통일한 뒤 Java+DB UNIQUE로 이중 검증합니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">3</span>
+            <div>
+              <h2>사장 가입 트랜잭션 &amp; 카카오 주소 API</h2>
+              <p>
+                <code>signupOwner()</code>에서 회원·학교·가게 저장을 <code>@Transactional</code>로 묶어 중간 실패 시 전체 롤백하며, <code>AddressLocator</code>가 주소를 위도(<code>y</code>)·경도(<code>x</code>)로 자동 변환합니다.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>남상우 (회원 · 로그인 보안 · 계정 관리 · 통합)</span>
+        <span class="verify-pill">✔ Member.java · MemberService · AddressLocator · MemberMapper.xml</span>
+      </div>
+    </section>
+
+    <section class="slide" data-speaker="남상우" aria-label="슬라이드 2: 남상우 코드리뷰 2">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">PART 01 · 남상우 · 보안 · 동시성 · 통합</span>
+          <h1>로그인 보안 방어 · 매니저 행 잠금 &amp; 조원 코드 통합</h1>
+          <p class="subtitle">
+            <strong>“되기만 하면 끝”</strong>이 아닌 실패 제한·세션 회전·소프트 탈퇴와 <strong>조원 코드 무침습 연결</strong> 구현
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>02</span>
+          SLIDE / 12
+        </div>
+      </div>
+
+      <div class="review-grid">
+        <div class="code-panel">
+          <div>
+            <div class="code-header">
+              <span class="code-dots"><i></i><i></i><i></i></span>
+              <span>MemberService.java · MemberController.java</span>
+            </div>
+            <pre class="code-body"><span class="code-line"><span class="cm">// 1) 매니저 최대 3명 동시 등록 방지 — 사장 행 잠금</span></span><span class="code-line hl">members.<span class="fn">lockId</span>(ownerId);</span><span class="code-line"><span class="kw">if</span> (members.<span class="fn">countByOwnerId</span>(ownerId) &gt;= <span class="str">3</span>)</span><span class="code-line">    <span class="kw">throw</span> <span class="fn">bad</span>(<span class="str">"매니저는 최대 3명까지 등록할 수 있어요."</span>);</span><span class="code-line"></span><span class="code-line"><span class="cm">// 2) 세션 고정 공격 방지 + 조원 코드 연결 키 주입</span></span><span class="code-line hl">rotateSession.<span class="fn">onAuthentication</span>(auth, request, response);</span><span class="code-line hl">session.<span class="fn">setAttribute</span>(<span class="str">"credentialVersion"</span>, m.<span class="fn">getCredentialsVersion</span>());</span><span class="code-line">session.<span class="fn">setAttribute</span>(LoginSession.KEY, m.<span class="fn">getId</span>());</span><span class="code-line hl"><span class="kw">if</span> (m.<span class="fn">isStudent</span>()) session.<span class="fn">setAttribute</span>(<span class="str">"loginUnisno"</span>, actorKey);</span><span class="code-line"></span><span class="code-line"><span class="cm">// 3) 회원 탈퇴 — 거래·후기 보존용 소프트 삭제 + 전 세션 종료</span></span><span class="code-line"><span class="kw">this</span>.withdrawn = <span class="kw">true</span>; <span class="kw">this</span>.email = <span class="kw">null</span>; <span class="kw">this</span>.credentialsVersion++;</span></pre>
+          </div>
+
+          <div class="flow-strip" aria-label="보안 및 통합 흐름">
+            <span class="flow-step">10분 5회 실패 제한</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">세션 ID 회전</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">loginUnisno 통합</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">버전 무효화·소프트 탈퇴</span>
+          </div>
+        </div>
+
+        <div class="points-col">
+          <article class="point-card">
+            <span class="point-num">1</span>
+            <div>
+              <h2>무차별 대입 · 계정 유추 · 세션 탈취 차단</h2>
+              <p>
+                <code>LoginAttempts</code>로 10분 내 5회 실패 시 429 제한을 걸고, 틀려도 아이디·비번 중 무엇이 틀렸는지 숨기며, 로그인 순간 세션 ID를 새로 발급합니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">2</span>
+            <div>
+              <h2>매니저 동시 등록 방지 &amp; 소프트 탈퇴</h2>
+              <p>
+                매니저 추가 시 사장 행을 <code>lockId()</code>로 잠가 4명 초과 등록을 막고, 탈퇴 시 행 삭제 대신 개인정보만 비워 거래·후기 외래키 무결성을 지켰습니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">3</span>
+            <div>
+              <h2>조원 코드 무침습 통합 &amp; 닉네임 동기화</h2>
+              <p>
+                세션의 <code>loginUnisno</code>와 <code>StudentMemberLink</code>로 타 파트 코드를 깨지 않고 연결했으며, 닉네임 변경 시 게시글·댓글·리뷰 작성자도 같은 트랜잭션으로 갱신합니다.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>남상우 (회원 · 로그인 보안 · 계정 관리 · 통합)</span>
+        <span class="verify-pill">✔ LoginAttempts · AccountService · App.jsx · MyPage.jsx</span>
+      </div>
+    </section>
+
+    <section class="slide" data-speaker="남상우" aria-label="슬라이드 3: 남상우 회고">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">PART 01 · 남상우 · 개인 회고</span>
+          <h1>남상우 회고 — 프로젝트 기반 설계 · 보안 의식 · 협업 통합</h1>
+          <p class="subtitle">
+            작아 보이는 회원 기능이 사실상 <strong>전체 도메인의 뿌리</strong>임을 체감하며 얻은 설계·협업의 교훈
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>03</span>
+          SLIDE / 12
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <small>ROLE ARCHITECTURE</small>
+          <strong>4-Role 통합</strong>
+          <span>학생·사장·매니저·관리자 단일 설계</span>
+        </div>
+        <div class="kpi-card">
+          <small>AUTH SECURITY</small>
+          <strong>다층 로그인 방어</strong>
+          <span>5회 제한 · 세션 회전 · 버전 무효화</span>
+        </div>
+        <div class="kpi-card">
+          <small>GEO &amp; LOCK</small>
+          <strong>카카오 API · 행 잠금</strong>
+          <span>주소→좌표 변환 · 매니저 3명 보장</span>
+        </div>
+        <div class="kpi-card">
+          <small>TEAM INTEGRATION</small>
+          <strong>MyBatis 전체 통합</strong>
+          <span>loginUnisno · StudentMemberLink</span>
+        </div>
+      </div>
+
+      <div class="ai-banner">
+        <span class="tag">핵심 배움 · SECURITY FIRST</span>
+        <p>
+          <strong>“화면에서 버튼을 숨겼으니 됐다”</strong>가 아니라, <strong>권한·중복·인증·세션은 반드시 서버에서 다시 검증해야 한다</strong>는 원칙을 코드로 체득했습니다.
+        </p>
+      </div>
+
+      <div class="retro-grid">
+        <article class="retro-card good">
+          <span class="retro-label">● 소감 · WHAT I LEARNED</span>
+          <p class="retro-quote">
+            판매글·거래·게시판·가게 모두가 회원 테이블에 의존한다는 것을 배우며 <em>규칙을 먼저 맞추는 협업</em>의 중요성을 절감했습니다. 조원 코드를 함부로 고치지 않고 연결 고리로 통합한 경험이 가장 큰 성장입니다.
+          </p>
+          <div class="retro-tags">
+            <span>#4-Role 설계</span>
+            <span>#서버 측 보안 검증</span>
+            <span>#무침습 코드 통합</span>
+            <span>#MyBatis 통일</span>
+          </div>
+        </article>
+
+        <article class="retro-card improve">
+          <span class="retro-label">▲ 아쉬운 점 · NEXT GOAL</span>
+          <p class="retro-quote">
+            회의마다 가입 방식이 바뀌어 테이블과 <code>MemberService</code>를 여러 번 수정한 점이 아쉬웠습니다. 다음 프로젝트에서는 <em>“설계는 먼저, 테스트는 같이, 클래스는 작게”</em>를 목표로 개발하겠습니다.
+          </p>
+          <div class="retro-tags">
+            <span>#ERD 선확정</span>
+            <span>#서비스 클래스 분리</span>
+            <span>#테스트 동시 작성</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="slide-foot">
+        <span>남상우 · Member &amp; Auth Security Retrospective</span>
+        <span class="verify-pill">✔ 다음 발표자: 김예솔 (중고거래 마켓 · React UI/UX)</span>
+      </div>
+    </section>
+
+    <!-- ==================== PART 2: 김예솔 (SLIDE 04 ~ 06) ==================== -->
+    <section class="slide" data-speaker="김예솔" aria-label="슬라이드 4: 김예솔 코드리뷰 1">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">PART 02 · 김예솔 · 메인 마켓 UI/UX</span>
+          <h1>사용자 시선 상품 카드 UX &amp; 실시간 다중 필터링</h1>
+          <p class="subtitle">
+            직접 눌러보며 찾은 탐색 불편을 <strong>가격 아래 장소·상태 직관 배치</strong>와 <strong>타임할인·공강 복합 필터</strong>로 해결
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>04</span>
+          SLIDE / 12
+        </div>
+      </div>
+
+      <div class="review-grid">
+        <div class="code-panel">
+          <div>
+            <div class="code-header">
+              <span class="code-dots"><i></i><i></i><i></i></span>
+              <span>frontend/src/pages/ProductList.jsx · L308-L355</span>
+            </div>
+            <pre class="code-body"><span class="code-line"><span class="cm">// 1) 24시간 타임할인 · 공강 매칭 · 끌올 배지 실시간 계산</span></span><span class="code-line"><span class="kw">const</span> discounted = <span class="fn">isDiscountActive</span>(product);</span><span class="code-line"><span class="kw">const</span> freeTimeMatched = <span class="fn">isFreeTimeMatched</span>(product);</span><span class="code-line"><span class="kw">const</span> finalPrice = product.currentPrice ?? product.oprice;</span><span class="code-line"></span><span class="code-line"><span class="cm">// 2) 가격 행 바로 아래 거래 장소와 판매 상태를 한눈에 배치</span></span><span class="code-line hl">&lt;<span class="kw">div</span> className=<span class="str">"price-row"</span>&gt;</span><span class="code-line hl">  &lt;<span class="kw">strong</span>&gt;{finalPrice === 0 ? <span class="str">'무료 나눔'</span> : `${finalPrice}원`}&lt;/<span class="kw">strong</span>&gt;</span><span class="code-line">  {discounted &amp;&amp; &lt;<span class="kw">span</span>&gt;{product.discount}%&lt;/<span class="kw">span</span>&gt;}</span><span class="code-line">&lt;/<span class="kw">div</span>&gt;</span><span class="code-line hl">&lt;<span class="kw">p</span> className=<span class="str">"product-location"</span>&gt;</span><span class="code-line hl">  {product.location || product.sellerSchoolName}</span><span class="code-line hl">  &lt;<span class="kw">span</span>&gt; · {product.status || <span class="str">'판매중'</span>}&lt;/<span class="kw">span</span>&gt;</span><span class="code-line hl">&lt;/<span class="kw">p</span>&gt;</span></pre>
+          </div>
+
+          <div class="flow-strip" aria-label="메인 마켓 탐색 흐름">
+            <span class="flow-step">카테고리·검색·정렬</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">할인·공강 토글</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">가격+장소+상태 카드</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">원클릭 좋아요 동기화</span>
+          </div>
+        </div>
+
+        <div class="points-col">
+          <article class="point-card">
+            <span class="point-num">1</span>
+            <div>
+              <h2>클릭 전 핵심 정보 완결 (UX 개선)</h2>
+              <p>
+                직접 사용하며 느낀 불편을 반영해 <strong>가격 바로 아래 거래 장소와 판매 상태</strong>를 배치했습니다. 상세 페이지에 들어가지 않아도 거래 가능 여부를 즉시 판단할 수 있습니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">2</span>
+            <div>
+              <h2>타임할인 · 공강 · 검색 복합 필터</h2>
+              <p>
+                카테고리, 검색어(상품명·설명·장소), 가격 정렬에 더해 <code>타임 할인만</code>과 <code>공강 겹치는 상품만</code> 토글을 조합하고, 결과 0건 시 상황별 안내 버튼을 제공합니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">3</span>
+            <div>
+              <h2>청크 배치 좋아요 조회 (100건 분할)</h2>
+              <p>
+                <code>fetchEngagementChunked()</code>로 상품 목록의 좋아요 상태를 100건씩 묶어 조회해 카드별 N+1 API 호출을 없애고, 클릭 즉시 캐시를 갱신합니다.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>김예솔 (중고거래 마켓 · React 19 UI/UX · 캠퍼스 생활)</span>
+        <span class="verify-pill">✔ ProductList.jsx · 15개 SPA 화면 반응형 디자인 시스템</span>
+      </div>
+    </section>
+
+    <section class="slide" data-speaker="김예솔" aria-label="슬라이드 5: 김예솔 코드리뷰 2">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">PART 02 · 김예솔 · 거래 상세 &amp; 상태 동기화</span>
+          <h1>상품 상세 거래 액션 &amp; TanStack Query 캐시 일괄 동기화</h1>
+          <p class="subtitle">
+            예약·타임할인·끌올·삭제 직후 <strong>목록·거래·알림·공강 캐시</strong>를 어긋남 없이 동기화하고 중복 요청 차단
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>05</span>
+          SLIDE / 12
+        </div>
+      </div>
+
+      <div class="review-grid">
+        <div class="code-panel">
+          <div>
+            <div class="code-header">
+              <span class="code-dots"><i></i><i></i><i></i></span>
+              <span>frontend/src/pages/ProductDetail.jsx · L63-L140</span>
+            </div>
+            <pre class="code-body"><span class="code-line"><span class="cm">// 1) 삭제 시 연관 도메인 캐시 일괄 무효화 + 중복 클릭 가드</span></span><span class="code-line"><span class="kw">const</span> remove = <span class="fn">useMutation</span>({</span><span class="code-line">  mutationFn: () =&gt; <span class="fn">deleteProduct</span>(id),</span><span class="code-line hl">  onSuccess: <span class="kw">async</span> () =&gt; {</span><span class="code-line hl">    <span class="kw">await</span> Promise.<span class="fn">all</span>([</span><span class="code-line hl">      queryClient.<span class="fn">invalidateQueries</span>({ queryKey: [<span class="str">'products'</span>] }),</span><span class="code-line hl">      queryClient.<span class="fn">invalidateQueries</span>({ queryKey: [<span class="str">'trades'</span>] }),</span><span class="code-line hl">      queryClient.<span class="fn">invalidateQueries</span>({ queryKey: [<span class="str">'notifications'</span>] }),</span><span class="code-line hl">      queryClient.<span class="fn">invalidateQueries</span>({ queryKey: [<span class="str">'freetime-matches'</span>] }),</span><span class="code-line">    ]);</span><span class="code-line">    <span class="fn">navigate</span>(<span class="str">'/'</span>, { replace: <span class="kw">true</span> });</span><span class="code-line">  },</span><span class="code-line">});</span><span class="code-line"><span class="cm">// 2) 겹치는 공강 칩 클릭 → 장소·시간 자동 입력 후 예약 폼 오픈</span></span><span class="code-line hl"><span class="fn">setMeetingTime</span>(windowItem.nextMeetingTime || <span class="str">''</span>); <span class="fn">setShowReserve</span>(<span class="kw">true</span>);</span></pre>
+          </div>
+
+          <div class="flow-strip" aria-label="상세 액션 및 캐시 흐름">
+            <span class="flow-step">상태별 버튼 가드</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">Mutation 실행</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">4개 쿼리 일괄 무효화</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">즉각 화면 일관성</span>
+          </div>
+        </div>
+
+        <div class="points-col">
+          <article class="point-card">
+            <span class="point-num">1</span>
+            <div>
+              <h2>역할·상태 기반 안전한 액션 UI</h2>
+              <p>
+                판매자 본인 여부와 상품 상태(<code>판매중</code>/<code>예약중</code>/<code>거래완료</code>)에 따라 예약·삭제·타임할인·끌올 버튼을 정교하게 제어하고, 불가 사유를 명확히 안내합니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">2</span>
+            <div>
+              <h2>교차 도메인 TanStack Query 캐시 무효화</h2>
+              <p>
+                예약·삭제 직후 <code>products</code>, <code>trades</code>, <code>notifications</code>, <code>freetime-matches</code>를 병렬 무효화해 화면 전환 시 옛 상태가 남는 버그를 차단했습니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">3</span>
+            <div>
+              <h2>직관적 입력 보조 &amp; 캠퍼스 생활 화면 통합</h2>
+              <p>
+                할인가 실시간 미리보기, 교내 장소 프리셋 칩, <code>deleting.current</code> 연타 방지 가드를 적용하고, 커뮤니티·학사일정 달력까지 동일 디자인 토큰으로 통일했습니다.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>김예솔 (중고거래 마켓 · React 19 UI/UX · 캠퍼스 생활)</span>
+        <span class="verify-pill">✔ ProductDetail.jsx · TradesPage · CommunityPage · CalendarPage</span>
+      </div>
+    </section>
+
+    <section class="slide" data-speaker="김예솔" aria-label="슬라이드 6: 김예솔 회고">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">PART 02 · 김예솔 · 개인 회고</span>
+          <h1>김예솔 회고 — 사용자 시선 UX · 서버 상태 캐싱 · 반응형 설계</h1>
+          <p class="subtitle">
+            화면 하나하나를 <strong>직접 눌러보는 사용자 입장</strong>에서 다듬으며 React 19 실전 감각을 익힌 과정
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>06</span>
+          SLIDE / 12
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <small>REACT 19 SPA</small>
+          <strong>15개 화면 구현</strong>
+          <span>마켓·상세·거래·커뮤니티·달력</span>
+        </div>
+        <div class="kpi-card">
+          <small>UX POLISH</small>
+          <strong>카드 정보 직관화</strong>
+          <span>가격 아래 장소·상태·할인·공강 배지</span>
+        </div>
+        <div class="kpi-card">
+          <small>SERVER STATE</small>
+          <strong>TanStack Query 5</strong>
+          <span>교차 도메인 캐시 일괄 동기화</span>
+        </div>
+        <div class="kpi-card">
+          <small>DESIGN SYSTEM</small>
+          <strong>그린·아이보리 UI</strong>
+          <span>데스크톱·모바일 반응형 통일</span>
+        </div>
+      </div>
+
+      <div class="ai-banner">
+        <span class="tag">핵심 배움 · USER-CENTERED UI</span>
+        <p>
+          기능을 화면에 다 넣는 것보다, <strong>사용자가 클릭하기 전에 가장 궁금한 정보(가격·장소·상태)를 바로 보여주는 배치</strong>가 완성도를 가른다는 것을 배웠습니다.
+        </p>
+      </div>
+
+      <div class="retro-grid">
+        <article class="retro-card good">
+          <span class="retro-label">● 소감 · WHAT I LEARNED</span>
+          <p class="retro-quote">
+            가격 아래에 장소와 상태를 붙이니 어느 물건의 정보인지 분명해졌습니다. <em>직접 눌러보며 찾은 작은 불편</em>을 코드로 개선하고, 모바일에서도 매끄럽게 동작할 때 가장 큰 보람을 느꼈습니다.
+          </p>
+          <div class="retro-tags">
+            <span>#사용자 시선 UX</span>
+            <span>#TanStack Query 캐싱</span>
+            <span>#반응형 카드 설계</span>
+            <span>#에디토리얼 디자인</span>
+          </div>
+        </article>
+
+        <article class="retro-card improve">
+          <span class="retro-label">▲ 아쉬운 점 · NEXT GOAL</span>
+          <p class="retro-quote">
+            비동기 API 응답과 캐시 무효화 타이밍을 맞추는 과정에서 시행착오가 많았습니다. 다음에는 <em>공통 UI 컴포넌트 라이브러리와 스토리 단위 테스트</em>를 초기에 먼저 잡아 확장성을 높이고 싶습니다.
+          </p>
+          <div class="retro-tags">
+            <span>#공통 컴포넌트 추상화</span>
+            <span>#캐시 키 표준화</span>
+            <span>#프론트 테스트 확대</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="slide-foot">
+        <span>김예솔 · Frontend React SPA &amp; UX Retrospective</span>
+        <span class="verify-pill">✔ 다음 발표자: 이용호 (주변가게 '가게온' · 실시간 매장 연동)</span>
+      </div>
+    </section>
+
+    <!-- ==================== PART 3: 이용호 (SLIDE 07 ~ 09) ==================== -->
+    <section class="slide" data-speaker="이용호" aria-label="슬라이드 7: 이용호 코드리뷰 1">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">PART 03 · 이용호 · 주변가게 '가게온' 실시간 연동</span>
+          <h1>15초 실시간 영업상태 동기화 &amp; 좋아요 배치 조회</h1>
+          <p class="subtitle">
+            사장님 센터에서 바꾼 <strong>영업상태·학생 혜택</strong>을 새로고침 없이 반영하고, <strong>배치 조회</strong>로 N+1 요청 차단
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>07</span>
+          SLIDE / 12
+        </div>
+      </div>
+
+      <div class="review-grid">
+        <div class="code-panel">
+          <div>
+            <div class="code-header">
+              <span class="code-dots"><i></i><i></i><i></i></span>
+              <span>frontend/src/pages/ShopsPage.jsx · L31-L66</span>
+            </div>
+            <pre class="code-body"><span class="code-line"><span class="cm">// 1) 15초 주기 자동 폴링 — 사장님 변경 사항 무새로고침 반영</span></span><span class="code-line hl"><span class="kw">const</span> shopsQuery = <span class="fn">useQuery</span>({</span><span class="code-line hl">  queryKey: [<span class="str">'shops'</span>, session?.member?.id ?? <span class="str">'guest'</span>],</span><span class="code-line hl">  queryFn: getShops,</span><span class="code-line hl">  refetchInterval: <span class="str">15000</span>,</span><span class="code-line hl">});</span><span class="code-line"></span><span class="code-line"><span class="cm">// 2) 매장 카드별 개별 호출 대신 최대 100개 일괄 배치 조회</span></span><span class="code-line"><span class="kw">const</span> shopTargets = allShops.<span class="fn">slice</span>(0, 100).<span class="fn">map</span>((s) =&gt; `SHOP:${s.id}`);</span><span class="code-line hl"><span class="kw">const</span> engagementQuery = <span class="fn">useQuery</span>({</span><span class="code-line hl">  queryKey: [<span class="str">'engagement-batch'</span>, <span class="str">'SHOP'</span>, memberKey, shopTargets.<span class="fn">join</span>(<span class="str">','</span>)],</span><span class="code-line">  queryFn: <span class="kw">async</span> () =&gt; <span class="fn">getEngagementState</span>(shopTargets),</span><span class="code-line">  enabled: shopTargets.length &gt; 0,</span><span class="code-line">});</span></pre>
+          </div>
+
+          <div class="flow-strip" aria-label="가게온 실시간 동기화 흐름">
+            <span class="flow-step">사장님 상태 변경</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">15초 자동 폴링</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">좋아요 1회 배치 조회</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">학생 화면 즉시 반영</span>
+          </div>
+        </div>
+
+        <div class="points-col">
+          <article class="point-card">
+            <span class="point-num">1</span>
+            <div>
+              <h2>무새로고침 실시간 영업상태 반영</h2>
+              <p>
+                <code>refetchInterval: 15000</code>을 적용해 사장님이 <code>영업중</code>·<code>혼잡</code>·<code>휴무</code>나 혜택을 변경하면 학생이 페이지를 새로고침하지 않아도 15초 내 자동 동기화됩니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">2</span>
+            <div>
+              <h2>좋아요 배치 API로 네트워크 N+1 제거</h2>
+              <p>
+                매장 카드마다 좋아요 상태를 따로 요청하지 않고 <code>SHOP:{id}</code> 배열을 <code>getEngagementState</code>로 1회 일괄 조회해 초기 렌더링 속도와 서버 부하를 동시에 잡았습니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">3</span>
+            <div>
+              <h2>클릭 즉시 캐시 반영 &amp; URL 딥링크 연동</h2>
+              <p>
+                좋아요 토글 시 <code>queryClient.setQueryData</code>로 목록·상세 캐시를 즉시 업데이트하고, <code>?shopId=</code> 쿼리 파라미터와 자동 스크롤로 선택한 가게 상세로 매끄럽게 이동합니다.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>이용호 (캠퍼스 주변가게 '가게온' · 실시간 매장 연동)</span>
+        <span class="verify-pill">✔ ShopsPage.jsx · TanStack Query 폴링 &amp; 배치 캐시 동기화</span>
+      </div>
+    </section>
+
+    <section class="slide" data-speaker="이용호" aria-label="슬라이드 8: 이용호 코드리뷰 2">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">PART 03 · 이용호 · 상태 시각화 &amp; 포털 연결</span>
+          <h1>영업상태 배지 · 운영 공지/학생 혜택 자동 분기 &amp; 포털 연동</h1>
+          <p class="subtitle">
+            학생이 한눈에 파악하는 <strong>상태 배지 · 혜택/공지 자동 분류</strong>와 <strong>관리자 승인 → 사장 관리 → 학생 노출</strong> 연결
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>08</span>
+          SLIDE / 12
+        </div>
+      </div>
+
+      <div class="review-grid">
+        <div class="code-panel">
+          <div>
+            <div class="code-header">
+              <span class="code-dots"><i></i><i></i><i></i></span>
+              <span>frontend/src/pages/ShopsPage.jsx · L11-L16, L161-L182</span>
+            </div>
+            <pre class="code-body"><span class="code-line"><span class="cm">// 1) 영업상태별 직관적 색상 클래스 매핑</span></span><span class="code-line hl"><span class="kw">function</span> <span class="fn">shopStatusClass</span>(status) {</span><span class="code-line hl">  <span class="kw">if</span> (status === <span class="str">'영업중'</span>) <span class="kw">return</span> <span class="str">'shop-status-open'</span>;</span><span class="code-line">  <span class="kw">if</span> (status === <span class="str">'준비중'</span> || status === <span class="str">'혼잡'</span>) <span class="kw">return</span> <span class="str">'shop-status-busy'</span>;</span><span class="code-line">  <span class="kw">if</span> (status === <span class="str">'휴무'</span>) <span class="kw">return</span> <span class="str">'shop-status-off'</span>;</span><span class="code-line">  <span class="kw">return</span> <span class="str">'shop-status-closed'</span>;</span><span class="code-line">}</span><span class="code-line"></span><span class="code-line"><span class="cm">// 2) 같은 event 컬럼이라도 문구 성격에 따라 라벨 자동 분기</span></span><span class="code-line">{selected.event &amp;&amp; (</span><span class="code-line hl">  &lt;<span class="kw">dt</span>&gt;{/휴무|마감|지연|임시|공사/.<span class="fn">test</span>(selected.event)</span><span class="code-line hl">        ? <span class="str">'운영 공지'</span> : <span class="str">'학생 혜택'</span>}&lt;/<span class="kw">dt</span>&gt;</span><span class="code-line">  &lt;<span class="kw">dd</span>&gt;{selected.event}&lt;/<span class="kw">dd</span>&gt;</span><span class="code-line">)}</span></pre>
+          </div>
+
+          <div class="flow-strip" aria-label="매장 운영 연결 흐름">
+            <span class="flow-step">관리자 입점 승인</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">사장 상태·혜택 수정</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step accent">상태·라벨 자동 분류</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">AI 리뷰 요약 노출</span>
+          </div>
+        </div>
+
+        <div class="points-col">
+          <article class="point-card">
+            <span class="point-num">1</span>
+            <div>
+              <h2>영업상태 4단계 시각 배지 매핑</h2>
+              <p>
+                <code>shopStatusClass()</code>로 <code>영업중</code>(초록), <code>준비중/혼잡</code>(주의), <code>휴무/종료</code>(회색)를 명확히 분리해 공강 시간에 갈 수 있는 가게를 1초 만에 판별합니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">2</span>
+            <div>
+              <h2>‘운영 공지’ vs ‘학생 혜택’ 자동 라벨링</h2>
+              <p>
+                사장님이 입력한 안내 문구에 <code>휴무·마감·임시·공사</code> 키워드가 있으면 <strong>운영 공지</strong>로, 그 외 할인 안내면 <strong>학생 혜택</strong>으로 자동 구분해 정보 혼동을 막았습니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="point-card">
+            <span class="point-num">3</span>
+            <div>
+              <h2>사장·관리자 포털과 AI 리뷰 요약 연결</h2>
+              <p>
+                관리자가 승인한 매장만 학생 화면에 노출되며, 사장님 센터의 원클릭 상태 변경(낙관적 락·변경 로그)과 하단 <code>ShopReviewSection</code>의 AI 리뷰 요약이 한 흐름으로 이어집니다.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <span>이용호 (캠퍼스 주변가게 '가게온' · 실시간 매장 연동)</span>
+        <span class="verify-pill">✔ ShopsPage.jsx · OwnerPortalPage.jsx · ShopReviewSection.jsx</span>
+      </div>
+    </section>
+
+    <section class="slide" data-speaker="이용호" aria-label="슬라이드 9: 이용호 회고">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">PART 03 · 이용호 · 개인 회고</span>
+          <h1>이용호 회고 — ‘가게온’ 기획 의도 · 화면 연결 · 향후 확장</h1>
+          <p class="subtitle">
+            문 닫힌 가게나 빈 당구장을 찾아 헤맸던 불편에서 출발해, <strong>학생 시간 절약과 주변 상권 유치</strong>를 연결한 실시간 연동
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>09</span>
+          SLIDE / 12
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <small>LIVE SYNC</small>
+          <strong>15초 자동 갱신</strong>
+          <span>사장 변경 → 학생 화면 즉시 반영</span>
+        </div>
+        <div class="kpi-card">
+          <small>SMART LABEL</small>
+          <strong>상태·공지 자동 분류</strong>
+          <span>4단계 배지 · 공지/혜택 정규식 분기</span>
+        </div>
+        <div class="kpi-card">
+          <small>API OPTIMIZATION</small>
+          <strong>배치 좋아요 조회</strong>
+          <span>최대 100매장 1회 호출 N+1 방지</span>
+        </div>
+        <div class="kpi-card">
+          <small>NEXT ROADMAP</small>
+          <strong>세부 상태 · 예약 · 광고</strong>
+          <span>업종별 빈자리 · 예약 · 배너 광고 확장</span>
+        </div>
+      </div>
+
+      <div class="ai-banner">
+        <span class="tag">가게온 핵심 가치 · CAMPUS LOCAL</span>
+        <p>
+          헛걸음 없이 <strong>공강·점심·방과 후에 바로 갈 수 있는 영업중 가게와 학생 혜택</strong>을 실시간으로 연결해, 학생 편익과 주변 상권 학생 유치에 동시 기여합니다.
+        </p>
+      </div>
+
+      <div class="retro-grid">
+        <article class="retro-card good">
+          <span class="retro-label">● 소감 · WHAT I LEARNED</span>
+          <p class="retro-quote">
+            문 닫힌 가게나 빈 당구장을 찾아 헤맸던 경험에서 출발해 사장-학생 실시간 연동을 구현했고, <em>무료 클라우드 호스팅·DB(Railway·Render 등)로 외부 배포와 포트폴리오 운영 가능성</em>을 직접 체감한 점이 가장 기억에 남습니다.
+          </p>
+          <div class="retro-tags">
+            <span>#가게온 실시간 연동</span>
+            <span>#15초 폴링 UX</span>
+            <span>#무료 클라우드 배포</span>
+            <span>#상권 상생</span>
+          </div>
+        </article>
+
+        <article class="retro-card improve">
+          <span class="retro-label">▲ 향후 확장 · NEXT IMPROVEMENT</span>
+          <p class="retro-quote">
+            매장별 실시간 빈자리 연동까지 다 담지 못한 아쉬움을 발판 삼아, 차후에는 <em>업종 특성에 맞춘 세분화 상태 표시</em>, <em>매장 예약 기능</em>, 그리고 <em>초기화면 상점 배너 광고(수익화)</em>로 발전시키고자 합니다.
+          </p>
+          <div class="retro-tags">
+            <span>#업종별 세부 상태(빈자리)</span>
+            <span>#매장 예약 기능</span>
+            <span>#초기화면 상점 배너 광고</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="slide-foot">
+        <span>이용호 · Campus Neighborhood Shops ('가게온') Retrospective</span>
+        <span class="verify-pill">✔ 다음 발표자: 이광빈 팀장 (공강 매칭 · 사진 정합성 · 실배포)</span>
+      </div>
+    </section>
+
+    <!-- ==================== PART 4: 이광빈 (SLIDE 10 ~ 12) ==================== -->
+    <section class="slide" data-speaker="이광빈" aria-label="슬라이드 10: 이광빈 코드리뷰 1">
+      <div class="slide-head">
+        <div>
+          <span class="eyebrow">PART 04 · 이광빈 (팀장) · 핵심 차별화</span>
+          <h1>공강 시간 매칭 &amp; 원클릭 직거래 예약</h1>
+          <p class="subtitle">
+            같은 캠퍼스 학생 간 겹치는 공강을 <strong>단일 인덱스 조인</strong>으로 찾고, 판매글별 <strong>ON/OFF 토글</strong>까지 무중단 반영
+          </p>
+        </div>
+        <div class="slide-badge">
+          <span>10</span>
+          SLIDE / 12
         </div>
       </div>
 
@@ -683,7 +1426,7 @@
             <div>
               <h2>N+1 쿼리 제거 (SQL 성능)</h2>
               <p>
-                상품마다 판매자 공강을 반복 조회하지 않고, <code>(day_of_week, hour_slot)</code> 복합 인덱스를 활용한 단일 조인으로 목록 매칭을 <strong>1회 쿼리</strong>로 처리했습니다.
+                상품마다 판매자 공강을 반복 조회하지 않고, <code>(day_of_week, hour_slot, member_id)</code> 복합 인덱스를 활용한 단일 조인으로 목록 매칭을 <strong>1회 쿼리</strong>로 처리했습니다.
               </p>
             </div>
           </article>
@@ -711,24 +1454,23 @@
       </div>
 
       <div class="slide-foot">
-        <span>Campus ReMarket · Spring Boot 4 + MyBatis + React 19</span>
+        <span>이광빈 팀장 (PM · 아키텍처 · 핵심 차별화 · 실배포)</span>
         <span class="verify-pill">✔ FreeTimeMatchingTests 통합 검증 (권한 · CSRF · ON/OFF · 원클릭 예약)</span>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 2 ==================== -->
-    <section class="slide" aria-label="슬라이드 2: 핵심 코드 리뷰 2">
+    <section class="slide" data-speaker="이광빈" aria-label="슬라이드 11: 이광빈 코드리뷰 2">
       <div class="slide-head">
         <div>
-          <span class="eyebrow">CODE REVIEW 02 · PRODUCTION RELIABILITY</span>
+          <span class="eyebrow">PART 04 · 이광빈 (팀장) · 운영 신뢰성</span>
           <h1>트랜잭션 정합성 기반 사진 삭제 &amp; 운영 안정화</h1>
           <p class="subtitle">
             판매글 삭제·수정 시 <strong>DB 커밋 확정 이후에만</strong> 스토리지 파일을 정리해 데이터 불일치와 볼륨 누수를 차단
           </p>
         </div>
         <div class="slide-badge">
-          <span>02</span>
-          SLIDE / 03
+          <span>11</span>
+          SLIDE / 12
         </div>
       </div>
 
@@ -779,7 +1521,7 @@
             <div>
               <h2>실배포 트러블슈팅을 코드·테스트로 고정</h2>
               <p>
-                Railway 볼륨 쓰기 권한(<code>RAILWAY_RUN_UID=0</code>), 사진 10MB 미만 제한, 경로 탈출(Path Traversal) 차단까지 실제 운영 이슈를 <code>ProductPhotoUploadTests</code>로 재발 방지했습니다.
+                Railway 볼륨 쓰기 권한(<code>RAILWAY_RUN_UID=0</code>), 사진 10MB 미만 제한, 경로 탈출 차단, AI 트랜잭션 분리까지 실제 운영 이슈를 테스트 스위트로 재발 방지했습니다.
               </p>
             </div>
           </article>
@@ -787,24 +1529,23 @@
       </div>
 
       <div class="slide-foot">
-        <span>Campus ReMarket · Railway Volume 영구 스토리지 운영</span>
+        <span>이광빈 팀장 (PM · 아키텍처 · 핵심 차별화 · 실배포)</span>
         <span class="verify-pill">✔ ProductPhotoUploadTests (업로드 · 수정교체 · 삭제정리 · 24h 고아배치 검증)</span>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 3 ==================== -->
-    <section class="slide" aria-label="슬라이드 3: 조장 회고">
+    <section class="slide" data-speaker="이광빈" aria-label="슬라이드 12: 이광빈 팀장 회고">
       <div class="slide-head">
         <div>
-          <span class="eyebrow">TEAM LEADER RETROSPECTIVE</span>
-          <h1>조장 회고 — AI 협업 검증 · 소감 · 아쉬운 점</h1>
+          <span class="eyebrow">PART 04 · 이광빈 (팀장) · 조장 회고</span>
+          <h1>조장 회고 — AI 협업 검증 · 151건 테스트 · 팀 성장</h1>
           <p class="subtitle">
             단순히 <strong>‘돌아가는 코드’</strong>를 넘어, 실제 사용자가 안심하고 쓸 수 있는 <strong>‘안정적으로 운영되는 서비스’</strong>로 완성하기까지
           </p>
         </div>
         <div class="slide-badge">
-          <span>03</span>
-          SLIDE / 03
+          <span>12</span>
+          SLIDE / 12
         </div>
       </div>
 
@@ -812,12 +1553,12 @@
         <div class="kpi-card">
           <small>CLOUD DEPLOY</small>
           <strong>Railway 실배포</strong>
-          <span>MySQL + 영구 볼륨 실시간 운영</span>
+          <span>cammarket.up.railway.app · 볼륨</span>
         </div>
         <div class="kpi-card">
           <small>AUTOMATED TESTS</small>
-          <strong>총 146건 통과</strong>
-          <span>JUnit 131건 · 프론트 15건 (실패 0)</span>
+          <strong>총 151건 통과</strong>
+          <span>JUnit 131 · 프론트 15 · E2E 5</span>
         </div>
         <div class="kpi-card">
           <small>DB INTEGRITY</small>
@@ -834,7 +1575,7 @@
       <div class="ai-banner">
         <span class="tag">AI 활용 코드 리뷰 원칙</span>
         <p>
-          AI로 구현 속도를 높이되, <strong>트랜잭션 경계 · SQL 인덱스 성능 · 운영 DB 무중단 호환성 · 자동화 테스트 통과</strong>는 반드시 직접 검토하고 검증했습니다.
+          AI로 구현 속도를 높이되, <strong>트랜잭션 경계 · SQL 인덱스 성능 · 운영 DB 무중단 호환성 · 151건 자동화 테스트 통과</strong>는 반드시 직접 검토하고 검증했습니다.
         </p>
       </div>
 
@@ -842,56 +1583,75 @@
         <article class="retro-card good">
           <span class="retro-label">● 소감 · WHAT I LEARNED</span>
           <p class="retro-quote">
-            클라우드 실배포·DB 정합성 패치·131건(총 146건) 테스트와 운영 트러블슈팅, 사용자 UX 개선까지 끝까지 책임지며 <em>‘안정적으로 운영되는 서비스’</em>를 만드는 역량을 길렀습니다.
+            클라우드 실배포·DB 정합성 패치·151건 자동화 테스트와 운영 트러블슈팅까지 4명의 팀원과 끝까지 완주하며 <em>‘안정적으로 운영되는 서비스’</em>를 만드는 역량을 길렀습니다.
           </p>
           <div class="retro-tags">
             <span>#실배포 트러블슈팅</span>
             <span>#DB 정합성</span>
-            <span>#사용자 시선 UX</span>
-            <span>#끝까지 책임지는 개발</span>
+            <span>#151건 자동화 테스트</span>
+            <span>#4인 풀스택 완주</span>
           </div>
         </article>
 
         <article class="retro-card improve">
           <span class="retro-label">▲ 아쉬운 점 · NEXT IMPROVEMENT</span>
           <p class="retro-quote">
-            후반부 배포·DB 운영이 조장에게 집중된 점이 아쉬웠으며, 다음에는 초기부터 PR 리뷰와 테스트 서버를 분리해 팀 전체가 운영을 함께 나누고 싶습니다.
+            초기부터 PR 리뷰 규칙과 Staging 테스트 서버를 먼저 열어 팀원 모두가 배포와 운영을 함께 경험할 수 있는 환경을 만들어주지 못한 점이 팀장으로서 아쉬웠습니다.
           </p>
           <div class="retro-tags">
             <span>#초기 PR 코드리뷰</span>
             <span>#Staging 서버 분리</span>
-            <span>#운영 경험 분담</span>
+            <span>#팀 전체 운영 경험 공유</span>
           </div>
         </article>
       </div>
 
       <div class="slide-foot">
-        <span>Campus ReMarket · Team Leader Retrospective</span>
-        <span class="verify-pill">✔ Railway 실배포 · 자동화 테스트 146건 (JUnit 131 · 프론트 15) 통과</span>
+        <span>Campus ReMarket · 4인 코드리뷰 &amp; 회고 완결 (이광빈 · 남상우 · 김예솔 · 이용호)</span>
+        <span class="verify-pill">✔ Railway 실배포 · 자동화 테스트 151건 (JUnit 131 · 프론트 15 · E2E 5) 통과</span>
       </div>
     </section>
   </main>
 
   <script>
     const slides = Array.from(document.querySelectorAll('.slide'));
+    const tabs = Array.from(document.querySelectorAll('.speaker-tab'));
     const counter = document.getElementById('counter');
     const prevBtn = document.getElementById('prevBtn');
     const nextBtn = document.getElementById('nextBtn');
     const modeBtn = document.getElementById('modeBtn');
     let current = 0;
 
+    function syncTabs(index) {
+      const groupIdx = Math.floor(index / 3);
+      tabs.forEach((tab, i) => tab.classList.toggle('active', i === groupIdx));
+    }
+
     function renderSlide(index) {
       current = (index + slides.length) % slides.length;
       slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
       counter.textContent = `${current + 1} / ${slides.length}`;
+      syncTabs(current);
     }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = Number(tab.dataset.jump || 0);
+        if (!document.body.classList.contains('mode-present')) {
+          slides[target]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          syncTabs(target);
+        } else {
+          renderSlide(target);
+        }
+      });
+    });
 
     prevBtn.addEventListener('click', () => renderSlide(current - 1));
     nextBtn.addEventListener('click', () => renderSlide(current + 1));
 
     modeBtn.addEventListener('click', () => {
       const presenting = document.body.classList.toggle('mode-present');
-      modeBtn.textContent = presenting ? '전체 보기 (3장)' : '발표 모드 (1장씩)';
+      modeBtn.textContent = presenting ? '전체 보기 (12장)' : '발표 모드 (1장씩)';
       if (presenting) renderSlide(current);
     });
 

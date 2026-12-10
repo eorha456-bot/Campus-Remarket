@@ -9,8 +9,11 @@
 ![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=flat-square&logo=mysql&logoColor=white)
 ![Tests](https://img.shields.io/badge/Tests-146%20Passed%20%2B%205%20E2E-24654f?style=flat-square)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-cammarket.up.railway.app-1a5646?style=flat-square&logo=railway&logoColor=white)](https://cammarket.up.railway.app)
 
 학생 중고거래(**공강 시간 매칭 & 원클릭 직거래 예약**, 24시간 타임 할인, 매너온도), 학교 일정·커뮤니티, 주변 가게(AI 리뷰 요약), 사장·매니저 센터, 관리자 센터를 **단일 Spring Boot + React 19 통합 앱**으로 제공합니다.
+
+> 🌐 **실서비스 접속**: [https://cammarket.up.railway.app](https://cammarket.up.railway.app) · 📊 **최종 발표자료 (`v3`)**: [Campus-ReMarket-최종발표자료_v3_20261210-1320.pptx](docs/Campus-ReMarket-%EC%B5%9C%EC%A2%85%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C_v3_20261210-1320.pptx) · 📝 **수정 이력**: [발표자료-수정이력.md](docs/%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C-%EC%88%98%EC%A0%95%EC%9D%B4%EB%A0%A5.md) · 🗂 **전체 DB ERD**: [docs/db-erd.png](docs/db-erd.png)
 
 ---
 
@@ -88,7 +91,11 @@ flowchart LR
 
 ## 🗂 데이터베이스 ERD
 
-실제 운영 스키마([schema.sql](src/main/resources/schema.sql), [calendar-schema.sql](src/main/resources/calendar-schema.sql)) 기준 도메인별 ERD입니다.
+실제 운영 스키마([schema.sql](src/main/resources/schema.sql) 24T+2V, [calendar-schema.sql](src/main/resources/calendar-schema.sql) 1T) 기준 **전체 25개 테이블 · 2개 뷰 Crow's-Foot ERD**입니다.
+
+![Campus ReMarket 전체 DB ERD](docs/db-erd.png)
+
+> 고해상도 원본 이미지: [docs/db-erd.png](docs/db-erd.png) · 아래는 GitHub 텍스트 검색·확인을 위한 도메인별 Mermaid ERD입니다.
 
 ### 1) 중고거래 · 공강 시간 매칭 · 직거래 · 알림
 
@@ -375,6 +382,8 @@ WHERE @admin_hash REGEXP '^[$]2[aby][$][0-9]{2}[$][./A-Za-z0-9]{53}$';
 
 ## ☁️ 클라우드 배포 (Railway / HTTPS)
 
+- **운영 접속 주소**: [https://cammarket.up.railway.app](https://cammarket.up.railway.app)
+
 ### Railway 배포 필수 설정
 `Dockerfile` 기반 멀티스테이지 빌드로 자동 배포되며, 아래 환경변수와 볼륨을 설정합니다.
 
@@ -433,10 +442,12 @@ campus-remarket/
 │   └── mappers/        # MyBatis XML Mapper
 ├── frontend/           # React 19 + Vite 통합 SPA
 ├── e2e/                # Playwright E2E 테스트
-└── docs/               # 프로젝트 문서 및 발표용 코드 리뷰 슬라이드
+└── docs/               # 프로젝트 문서, 전체 DB ERD(PNG), 최종 발표자료(PPTX) 및 코드 리뷰 슬라이드
 ```
 
 ### 추가 문서 링크
+- [전체 DB ERD (Crow's-Foot PNG, 25T · 2V)](docs/db-erd.png) · [테이블 생성 SQL (DDL)](docs/sql/01_create_tables.sql) · [초기·시연 데이터 SQL (DML)](docs/sql/02_insert_data.sql)
+- [최종 발표자료 (`v3`, 28슬라이드)](docs/Campus-ReMarket-%EC%B5%9C%EC%A2%85%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C_v3_20261210-1320.pptx) · [4인 발표 대본 (PDF `v3`)](docs/Campus-ReMarket-%EB%B0%9C%ED%91%9C%EB%8C%80%EB%B3%B8_v3_20261210-1320.pdf) · [발표 대본 (MD)](docs/%EB%B0%9C%ED%91%9C-%EB%8C%80%EB%B3%B8.md) · [발표자료 수정 이력](docs/%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C-%EC%88%98%EC%A0%95%EC%9D%B4%EB%A0%A5.md) · [시연 동영상 (FHD 60fps MP4)](docs/Campus-ReMarket-%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81-FHD60.mp4)
 - [패키지 구조](docs/패키지-구조.md) · [Java 파일별 역할](docs/파일별-역할.md)
 - [팀원용 코드·API 설명서](docs/코드와-API.md) · [React 실행·코드 흐름](docs/React-실행.md)
 - [실행 방법·시연 계정 안내](docs/실행과-시연.md) · [MySQL 연결 절차](docs/MySQL-연결.md) · [H2 자료 이관 안내](tools/H2-이관.md)

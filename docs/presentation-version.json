@@ -1,0 +1,103 @@
+{
+  "namingRule": "{prefix}_v{version}_{YYYYMMDD-HHmm}{ext}",
+  "archiveDir": "docs/archive",
+  "targets": {
+    "pptx": {
+      "label": "최종 발표자료 (PPTX)",
+      "prefix": "Campus-ReMarket-최종발표자료",
+      "ext": ".pptx",
+      "version": 3,
+      "updatedAt": "2026-12-10 13:20",
+      "file": "Campus-ReMarket-최종발표자료_v3_20261210-1320.pptx"
+    },
+    "script_pdf": {
+      "label": "4인 균형 교대 발표 대본 (A4 PDF)",
+      "prefix": "Campus-ReMarket-발표대본",
+      "ext": ".pdf",
+      "version": 3,
+      "updatedAt": "2026-12-10 13:20",
+      "file": "Campus-ReMarket-발표대본_v3_20261210-1320.pdf"
+    },
+    "kwangbin_9x16": {
+      "label": "이광빈 팀장 전용 9:16 큰글씨 대본 (PDF)",
+      "prefix": "Campus-ReMarket-이광빈-9대16-큰글씨대본",
+      "ext": ".pdf",
+      "version": 2,
+      "updatedAt": "2026-12-10 13:20",
+      "file": "Campus-ReMarket-이광빈-9대16-큰글씨대본_v2_20261210-1320.pdf"
+    },
+    "kwangbin_9x8": {
+      "label": "이광빈 팀장 전용 9:8 분할화면 큰글씨 대본 (PDF)",
+      "prefix": "Campus-ReMarket-이광빈-9대8-큰글씨대본",
+      "ext": ".pdf",
+      "version": 1,
+      "updatedAt": "2026-12-10 13:20",
+      "file": "Campus-ReMarket-이광빈-9대8-큰글씨대본_v1_20261210-1320.pdf"
+    }
+  },
+  "history": [
+    {
+      "target": "pptx",
+      "version": 1,
+      "updatedAt": "2026-12-08 17:30",
+      "file": "Campus-ReMarket-최종발표자료-1차수정.pptx",
+      "note": "초기 28슬라이드 발표자료 완성 및 1차 정비"
+    },
+    {
+      "target": "script_pdf",
+      "version": 1,
+      "updatedAt": "2026-12-08 17:38",
+      "file": "Campus-ReMarket-발표대본.pdf",
+      "note": "4인 균형 교대 발표 대본(8쪽) 최초 생성"
+    },
+    {
+      "target": "kwangbin_9x16",
+      "version": 1,
+      "updatedAt": "2026-12-09 16:51",
+      "file": "Campus-ReMarket-이광빈-9대16-큰글씨대본.pdf",
+      "note": "이광빈 팀장 9:16 세로 큰글씨 대본 최초 생성"
+    },
+    {
+      "target": "pptx",
+      "version": 2,
+      "updatedAt": "2026-12-09 21:30",
+      "file": "Campus-ReMarket-최종발표자료-2차수정.pptx",
+      "note": "S01 발표일 제거, S02 숫자·텍스트 정렬, S06 간격·줄바꿈 정비"
+    },
+    {
+      "target": "script_pdf",
+      "version": 2,
+      "updatedAt": "2026-12-09 21:47",
+      "file": "Campus-ReMarket-발표대본.pdf",
+      "note": "불필요 연결 문장 제거 및 발표-대본.md 수기 수정 반영"
+    },
+    {
+      "target": "kwangbin_9x16",
+      "version": 2,
+      "updatedAt": "2026-12-10 13:20",
+      "file": "Campus-ReMarket-이광빈-9대16-큰글씨대본_v2_20261210-1320.pdf",
+      "note": "발표-대본.md 수기 수정 내용 반영"
+    },
+    {
+      "target": "kwangbin_9x8",
+      "version": 1,
+      "updatedAt": "2026-12-10 13:20",
+      "file": "Campus-ReMarket-이광빈-9대8-큰글씨대본_v1_20261210-1320.pdf",
+      "note": "세로 분할화면(9:8 · 1080×960) 15화면 큰글씨 대본 신규 생성"
+    },
+    {
+      "target": "pptx",
+      "version": 3,
+      "updatedAt": "2026-12-10 13:20",
+      "file": "Campus-ReMarket-최종발표자료_v3_20261210-1320.pptx",
+      "note": "S14~S21 고화질 클로즈업 17장 교체·확대 및 이용호 S18~S19 실제 앱 일치화"
+    },
+    {
+      "target": "script_pdf",
+      "version": 3,
+      "updatedAt": "2026-12-10 13:20",
+      "file": "Campus-ReMarket-발표대본_v3_20261210-1320.pdf",
+      "note": "이용호 S18·S19·S23 ④ 대본을 실제 앱(4색 배지·여유 공간·승인/공개해제) 및 PPT와 일치화"
+    }
+  ]
+}
