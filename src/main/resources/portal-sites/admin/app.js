@@ -62,7 +62,7 @@ function overview(root) {
     stat(
       '전체 회원',
       c.members + '명',
-      '학생 ' + c.students + '명 · 사장·매니저·관리자 포함',
+      '학생 ' + c.students + '명 · 사장·매니저 포함',
       'users',
     ),
     stat('등록 가게', c.shops + '곳', '승인 대기·공개 중지 ' + c.pendingShops + '곳', 'shop'),
@@ -132,7 +132,7 @@ function membersPage(root) {
       reloadButton(),
     ),
   );
-  const box = panel('전체 회원', '학생·사장·매니저·관리자를 구분해 조회할 수 있습니다.');
+  const box = panel('전체 회원', '학생·사장·매니저를 구분해 조회할 수 있습니다.');
   table(
     box,
     state.members,
@@ -164,7 +164,7 @@ function membersPage(root) {
     {
       placeholder: '이름·아이디·학교·이메일 검색',
       filter: {
-        options: [['', '전체 역할'], ...Object.entries(roleText)],
+        options: [['', '전체 역할'], ...Object.entries(roleText).filter(([k]) => k !== 'ADMIN')],
         match: (m, v) => !v || m.role === v,
       },
     },

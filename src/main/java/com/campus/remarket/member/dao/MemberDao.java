@@ -36,6 +36,8 @@ public interface MemberDao {
 
     List<Member> findAllByOrderByIdDesc();
 
+    List<Member> findAllExcludingRoleOrderByIdDesc(@Param("excludedRole") Role excludedRole);
+
     int insert(Member member);
 
     int update(Member member);

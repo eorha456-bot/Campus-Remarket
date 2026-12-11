@@ -15,6 +15,7 @@ import com.campus.remarket.trade.service.TradeService;
 
 import com.campus.remarket.member.dto.MemberView;
 import com.campus.remarket.member.model.Member;
+import com.campus.remarket.member.model.Role;
 import com.campus.remarket.member.dao.MemberDao;
 
 import org.springframework.dao.DuplicateKeyException;
@@ -333,13 +334,13 @@ public class StaffPortalService {
 
     public Map<String, Object> adminHome() {
         var me = access.admin();
-        var allMembers = members.findAllByOrderByIdDesc();
+        var serviceMembers = members.findAllExcludingRoleOrderByIdDesc(Role.ADMIN);
         var allShops = shops.selectAll();
         var allTrades = trades.selectAll();
         var allRatings = ratingRows();
         var counts = new LinkedHashMap<String, Object>();
-        counts.put("members", allMembers.size());
-        counts.put("students", allMembers.stream().filter(Member::isStudent).count());
+        counts.put("members", serviceMembers.size());
+        counts.put("students", serviceMembers.stream().filter(Member::isStudent).count());
         counts.put("shops", allShops.size());
         counts.put(
                 "pendingShops",
@@ -364,7 +365,7 @@ public class StaffPortalService {
         result.put("me", MemberView.of(me));
         result.put("csrfToken", access.csrf());
         result.put("counts", counts);
-        result.put("members", allMembers.stream().map(MemberView::of).toList());
+        result.put("members", serviceMembers.stream().map(MemberView::of).toList());
         result.put("shops", allShops.stream().map(this::view).toList());
         result.put(
                 "trades",

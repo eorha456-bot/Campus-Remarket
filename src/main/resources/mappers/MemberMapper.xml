@@ -26,6 +26,7 @@
   <select id="findByOwnerIdOrderByIdAsc" resultMap="member"><include refid="selectMember"/> WHERE m.owner_id=#{ownerId} ORDER BY m.id</select>
   <select id="countByOwnerId" resultType="long">SELECT COUNT(*) FROM member WHERE owner_id=#{ownerId}</select>
   <select id="findAllByOrderByIdDesc" resultMap="member"><include refid="selectMember"/> ORDER BY m.id DESC</select>
+  <select id="findAllExcludingRoleOrderByIdDesc" resultMap="member"><include refid="selectMember"/> WHERE m.role &lt;&gt; #{excludedRole} ORDER BY m.id DESC</select>
   <insert id="insert" useGeneratedKeys="true" keyProperty="id">
     INSERT INTO member(login_id,account_key,password,name,email,phone,role,student_status,school_id,business_no,owner_id,shop_id,created_at,withdrawn,credentials_version)
     VALUES(#{loginId},#{accountKey},#{password},#{name},#{email},#{phone},#{role},#{studentStatus},#{school.id},#{businessNo},#{ownerId},#{shopId},#{createdAt},#{withdrawn},#{credentialsVersion})

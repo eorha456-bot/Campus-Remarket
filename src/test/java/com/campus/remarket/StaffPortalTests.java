@@ -95,7 +95,17 @@ class StaffPortalTests {
         assertFalse(body.contains("password"));
         assertFalse(body.contains("ceopw"));
         assertFalse(body.contains("man1pw"));
-        assertTrue(data(response).get("counts").get("members").asInt() >= 6);
+        var payload = data(response);
+        int expectedNonAdmin =
+                jdbc.queryForObject("SELECT COUNT(*) FROM member WHERE role <> 'ADMIN'", Integer.class);
+        int adminCount =
+                jdbc.queryForObject("SELECT COUNT(*) FROM member WHERE role = 'ADMIN'", Integer.class);
+        assertTrue(adminCount >= 1);
+        assertEquals(expectedNonAdmin, payload.get("counts").get("members").asInt());
+        assertEquals(expectedNonAdmin, payload.get("members").size());
+        for (var m : payload.get("members")) {
+            assertNotEquals("ADMIN", m.get("role").asText());
+        }
     }
 
     @Test

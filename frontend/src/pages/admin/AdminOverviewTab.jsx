@@ -55,7 +55,7 @@ export default function AdminOverviewTab({
             </label>
           </div>
           <div className="role-pills">
-            {['ALL', 'STUDENT', 'OWNER', 'MANAGER', 'ADMIN'].map((r) => (
+            {['ALL', 'STUDENT', 'OWNER', 'MANAGER'].map((r) => (
               <button
                 key={r}
                 type="button"
