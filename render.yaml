@@ -1,0 +1,39 @@
+# Render Blueprint (Free Tier 512MB RAM + TiDB Cloud Serverless)
+# 배포 시 TiDB Cloud Serverless 클러스터도 동일한 싱가포르 리전(ap-southeast-1)으로 생성하면 DB 지연 시간이 최소화됩니다.
+services:
+  - type: web
+    name: campus-remarket
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: SPRING_PROFILES_ACTIVE
+        value: hosted,render
+      - key: JAVA_TOOL_OPTIONS
+        value: "-Xms64m -Xmx224m -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC"
+      # TiDB Cloud Serverless 접속 정보 (Render Blueprint 적용 화면에서 입력)
+      - key: TIDB_HOST
+        sync: false
+      - key: TIDB_PORT
+        value: "4000"
+      - key: TIDB_DATABASE
+        value: campus_remarket
+      - key: CAMPUS_DB_USER
+        sync: false
+      - key: CAMPUS_DB_PASSWORD
+        sync: false
+      # 포트폴리오 시연 데이터 1회성 자동 투입 (catalog_meta 마커로 재시작 시 중복 투입 방지)
+      - key: CAMPUS_PRESENTATION_SEED
+        value: "true"
+      - key: CAMPUS_PRESENTATION_PASSWORD
+        value: "campus1234!"
+      # AI 가게 리뷰 요약 (API 키 미설정 시 로컬 규칙 분석기로 자동 폴백)
+      - key: CAMPUS_AI_PROVIDER
+        value: auto
+      # 선택 연동 키(GEMINI_API_KEY, OPENAI_API_KEY, KAKAO_REST_API_KEY, SMTP_*)는
+      # 배포 후 Render 대시보드 > Environment 탭에서 필요 시 직접 추가하세요.

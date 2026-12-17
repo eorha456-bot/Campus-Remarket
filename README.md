@@ -398,6 +398,11 @@ WHERE @admin_hash REGEXP '^[$]2[aby][$][0-9]{2}[$][./A-Za-z0-9]{53}$';
 
 > 자체 서버에서 HTTPS를 직접 구성할 경우 `.env`의 `CAMPUS_DOMAIN` 설정 후 `docker compose --profile https up -d --build`로 Caddy 자동 인증서를 발급할 수 있습니다.
 
+### Render (무료 티어) + TiDB Cloud Serverless 배포
+포트폴리오 상시 운영을 위해 **Render Free Tier (512MB RAM · Docker)** + **TiDB Cloud Serverless (MySQL 호환 · TLS)** 구성을 함께 지원합니다.
+- 저장소 루트의 [`render.yaml`](render.yaml) Blueprint와 [`application-render.properties`](src/main/resources/application-render.properties) 프로파일(`SPRING_PROFILES_ACTIVE=hosted,render`), 헬스체크(`GET /api/health`)가 미리 구성되어 있습니다.
+- 상세 설정 절차(리전 일치, 512MB JVM 튜닝, TiDB HikariCP 유휴 연결 관리, 시연 데이터 자동 투입)는 [Render + TiDB 배포 가이드](docs/Render-TiDB-배포.md)를 참고하세요.
+
 ---
 
 ## ✅ 자동화 테스트 및 검증
@@ -450,5 +455,5 @@ campus-remarket/
 - [최종 발표자료 (`v3`, 28슬라이드)](docs/Campus-ReMarket-%EC%B5%9C%EC%A2%85%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C_v3_20261210-1320.pptx) · [4인 발표 대본 (PDF `v3`)](docs/Campus-ReMarket-%EB%B0%9C%ED%91%9C%EB%8C%80%EB%B3%B8_v3_20261210-1320.pdf) · [발표 대본 (MD)](docs/%EB%B0%9C%ED%91%9C-%EB%8C%80%EB%B3%B8.md) · [발표자료 수정 이력](docs/%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C-%EC%88%98%EC%A0%95%EC%9D%B4%EB%A0%A5.md) · [시연 동영상 (FHD 60fps MP4)](docs/Campus-ReMarket-%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81-FHD60.mp4)
 - [패키지 구조](docs/패키지-구조.md) · [Java 파일별 역할](docs/파일별-역할.md)
 - [팀원용 코드·API 설명서](docs/코드와-API.md) · [React 실행·코드 흐름](docs/React-실행.md)
-- [실행 방법·시연 계정 안내](docs/실행과-시연.md) · [MySQL 연결 절차](docs/MySQL-연결.md) · [H2 자료 이관 안내](tools/H2-이관.md)
+- [실행 방법·시연 계정 안내](docs/실행과-시연.md) · [MySQL 연결 절차](docs/MySQL-연결.md) · [Render + TiDB 배포 가이드](docs/Render-TiDB-배포.md) · [H2 자료 이관 안내](tools/H2-이관.md)
 - [발표용 핵심 코드 리뷰 & 조장 회고 슬라이드 (HTML)](docs/presentation-code-review.html)
