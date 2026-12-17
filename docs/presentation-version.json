@@ -6,49 +6,49 @@
       "label": "최종 발표자료 (PPTX)",
       "prefix": "Campus-ReMarket-최종발표자료",
       "ext": ".pptx",
-      "version": 4,
-      "updatedAt": "2026-12-11 15:30",
-      "file": "Campus-ReMarket-최종발표자료_v4_20261211-1530.pptx"
+      "version": 9,
+      "updatedAt": "2026-12-11 20:47",
+      "file": "Campus-ReMarket-최종발표자료_v9_20261211-2047.pptx"
     },
     "script_pdf": {
       "label": "4인 균형 교대 발표 대본 (A4 PDF)",
       "prefix": "Campus-ReMarket-발표대본",
       "ext": ".pdf",
-      "version": 3,
-      "updatedAt": "2026-12-10 13:20",
-      "file": "Campus-ReMarket-발표대본_v3_20261210-1320.pdf"
+      "version": 10,
+      "updatedAt": "2026-12-11 21:01",
+      "file": "Campus-ReMarket-발표대본_v10_20261211-2101.pdf"
     },
     "kwangbin_9x16": {
       "label": "이광빈 팀장 전용 9:16 큰글씨 대본 (PDF)",
       "prefix": "Campus-ReMarket-이광빈-9대16-큰글씨대본",
       "ext": ".pdf",
-      "version": 2,
-      "updatedAt": "2026-12-10 13:20",
-      "file": "Campus-ReMarket-이광빈-9대16-큰글씨대본_v2_20261210-1320.pdf"
+      "version": 8,
+      "updatedAt": "2026-12-11 20:47",
+      "file": "Campus-ReMarket-이광빈-9대16-큰글씨대본_v8_20261211-2047.pdf"
     },
     "kwangbin_9x8": {
       "label": "이광빈 팀장 전용 9:8 분할화면 큰글씨 대본 (PDF)",
       "prefix": "Campus-ReMarket-이광빈-9대8-큰글씨대본",
       "ext": ".pdf",
-      "version": 1,
-      "updatedAt": "2026-12-10 13:20",
-      "file": "Campus-ReMarket-이광빈-9대8-큰글씨대본_v1_20261210-1320.pdf"
+      "version": 7,
+      "updatedAt": "2026-12-11 20:47",
+      "file": "Campus-ReMarket-이광빈-9대8-큰글씨대본_v7_20261211-2047.pdf"
     },
     "kwangbin_8x9": {
       "label": "이광빈 팀장 전용 FHD 2분할(8:9) 큰글씨 대본 (PDF)",
       "prefix": "Campus-ReMarket-이광빈-FHD2분할-8대9-큰글씨대본",
       "ext": ".pdf",
-      "version": 1,
-      "updatedAt": "2026-12-11 12:05",
-      "file": "Campus-ReMarket-이광빈-FHD2분할-8대9-큰글씨대본_v1_20261211-1205.pdf"
+      "version": 7,
+      "updatedAt": "2026-12-11 20:47",
+      "file": "Campus-ReMarket-이광빈-FHD2분할-8대9-큰글씨대본_v7_20261211-2047.pdf"
     },
     "team_8x9": {
       "label": "4인 전체 FHD 2분할(8:9) 발표 대본 (PDF)",
       "prefix": "Campus-ReMarket-4인전체-FHD2분할-8대9-발표대본",
       "ext": ".pdf",
-      "version": 1,
-      "updatedAt": "2026-12-11 12:05",
-      "file": "Campus-ReMarket-4인전체-FHD2분할-8대9-발표대본_v1_20261211-1205.pdf"
+      "version": 8,
+      "updatedAt": "2026-12-11 21:01",
+      "file": "Campus-ReMarket-4인전체-FHD2분할-8대9-발표대본_v8_20261211-2101.pdf"
     }
   },
   "history": [
@@ -135,6 +135,265 @@
       "updatedAt": "2026-12-11 15:30",
       "file": "Campus-ReMarket-최종발표자료_v4_20261211-1530.pptx",
       "note": "S18 4색 영업상태(휴무·영업종료·혼잡·영업중) 4매장 및 AI 리뷰 요약 전체 반영, S15 타임할인·S16 매너온도(37.0°C)/실거래·S17 2단 달력/인천대·S19 관리자 회원수(16명)·S21 사진 업로드 미리보기 시각화 전면 개선"
+    },
+    {
+      "target": "pptx",
+      "version": 5,
+      "updatedAt": "2026-12-11 18:27",
+      "file": "Campus-ReMarket-최종발표자료_v5_20261211-1827.pptx",
+      "note": "전 슬라이드(S01~S28) 발표자 이름 배지 표기, 차후 계획(S25)과 개인 개발 후기 2장(S26~S27) 순서 교체 및 S02 목차·전체 페이지 번호 일치화"
+    },
+    {
+      "target": "script_pdf",
+      "version": 4,
+      "updatedAt": "2026-12-11 18:34",
+      "file": "Campus-ReMarket-발표대본_v4_20261211-1834.pdf",
+      "note": "v5 PPT 기준 김예솔 S15~S17 대본 1:1 일치화 및 S25 차후 로드맵·S26~S27 후기 순서 교체 반영"
+    },
+    {
+      "target": "team_8x9",
+      "version": 2,
+      "updatedAt": "2026-12-11 18:35",
+      "file": "Campus-ReMarket-4인전체-FHD2분할-8대9-발표대본_v2_20261211-1835.pdf",
+      "note": "v5 PPT 기준 김예솔 S15~S17 대본 1:1 일치화 및 S25 차후 로드맵·S26~S27 후기 순서 교체 반영"
+    },
+    {
+      "target": "kwangbin_8x9",
+      "version": 2,
+      "updatedAt": "2026-12-11 18:34",
+      "file": "Campus-ReMarket-이광빈-FHD2분할-8대9-큰글씨대본_v2_20261211-1834.pdf",
+      "note": "v5 PPT 기준 S02·S25 차후 로드맵·S26~S27 후기 순서 교체 반영"
+    },
+    {
+      "target": "kwangbin_9x16",
+      "version": 3,
+      "updatedAt": "2026-12-11 18:34",
+      "file": "Campus-ReMarket-이광빈-9대16-큰글씨대본_v3_20261211-1834.pdf",
+      "note": "v5 PPT 기준 S02·S25 차후 로드맵·S26~S27 후기 순서 교체 반영"
+    },
+    {
+      "target": "kwangbin_9x8",
+      "version": 2,
+      "updatedAt": "2026-12-11 18:35",
+      "file": "Campus-ReMarket-이광빈-9대8-큰글씨대본_v2_20261211-1835.pdf",
+      "note": "v5 PPT 기준 S02·S25 차후 로드맵·S26~S27 후기 순서 교체 반영"
+    },
+    {
+      "target": "pptx",
+      "version": 6,
+      "updatedAt": "2026-12-11 19:16",
+      "file": "Campus-ReMarket-최종발표자료_v6_20261211-1916.pptx",
+      "note": "S20~S22를 S09~S11로 이동해 4인 연속 발표 블록 최적화, 김예솔 S18~S20 화면별 ①~④ 시각 콜아웃 추가, S23 4인 릴레이 순서(이용호→남상우→김예솔→이광빈) 동기화"
+    },
+    {
+      "target": "script_pdf",
+      "version": 5,
+      "updatedAt": "2026-12-11 19:27",
+      "file": "Campus-ReMarket-발표대본_v5_20261211-1927.pdf",
+      "note": "PPT v6 흐름 동기화(S09~S11 이동·4인 연속 블록·김예솔 S18~S20 ①~④ 콜아웃·S23 이용호→남상우→김예솔→이광빈)"
+    },
+    {
+      "target": "team_8x9",
+      "version": 3,
+      "updatedAt": "2026-12-11 19:27",
+      "file": "Campus-ReMarket-4인전체-FHD2분할-8대9-발표대본_v3_20261211-1927.pdf",
+      "note": "PPT v6 흐름 동기화(S09~S11 이동·4인 연속 블록·김예솔 S18~S20 ①~④ 콜아웃·S23 이용호→남상우→김예솔→이광빈)"
+    },
+    {
+      "target": "kwangbin_8x9",
+      "version": 3,
+      "updatedAt": "2026-12-11 19:27",
+      "file": "Campus-ReMarket-이광빈-FHD2분할-8대9-큰글씨대본_v3_20261211-1927.pdf",
+      "note": "PPT v6 흐름 동기화(S09~S11 이동·4인 연속 블록·김예솔 S18~S20 ①~④ 콜아웃·S23 이용호→남상우→김예솔→이광빈)"
+    },
+    {
+      "target": "kwangbin_9x16",
+      "version": 4,
+      "updatedAt": "2026-12-11 19:27",
+      "file": "Campus-ReMarket-이광빈-9대16-큰글씨대본_v4_20261211-1927.pdf",
+      "note": "PPT v6 흐름 동기화(S09~S11 이동·4인 연속 블록·김예솔 S18~S20 ①~④ 콜아웃·S23 이용호→남상우→김예솔→이광빈)"
+    },
+    {
+      "target": "kwangbin_9x8",
+      "version": 3,
+      "updatedAt": "2026-12-11 19:27",
+      "file": "Campus-ReMarket-이광빈-9대8-큰글씨대본_v3_20261211-1927.pdf",
+      "note": "PPT v6 흐름 동기화(S09~S11 이동·4인 연속 블록·김예솔 S18~S20 ①~④ 콜아웃·S23 이용호→남상우→김예솔→이광빈) · 1화면 오버플로우 0px 보정"
+    },
+    {
+      "target": "pptx",
+      "version": 7,
+      "updatedAt": "2026-12-11 19:35",
+      "file": "Campus-ReMarket-최종발표자료_v7_20261211-1935.pptx",
+      "note": "S01 표지 및 S28 마무리 슬라이드 발표자 이름 배지 위치(T=0.22in)·폭(3.00in)·상단 바 높이(0.12in)를 S02~S27 전 슬라이드와 픽셀 단위로 완전 통일"
+    },
+    {
+      "target": "script_pdf",
+      "version": 6,
+      "updatedAt": "2026-12-11 19:47",
+      "file": "Campus-ReMarket-발표대본_v6_20261211-1947.pdf",
+      "note": "대본 구어체 자연화(중복 인사·어색한 번역투 제거) 및 4인 전 파트 '어떻게 구현했고 어떻게 해결했는지' 기술 설명 보강(PPT v7 동기화)"
+    },
+    {
+      "target": "team_8x9",
+      "version": 4,
+      "updatedAt": "2026-12-11 19:47",
+      "file": "Campus-ReMarket-4인전체-FHD2분할-8대9-발표대본_v4_20261211-1947.pdf",
+      "note": "대본 구어체 자연화(중복 인사·어색한 번역투 제거) 및 4인 전 파트 '어떻게 구현했고 어떻게 해결했는지' 기술 설명 보강(PPT v7 동기화)"
+    },
+    {
+      "target": "kwangbin_8x9",
+      "version": 4,
+      "updatedAt": "2026-12-11 19:47",
+      "file": "Campus-ReMarket-이광빈-FHD2분할-8대9-큰글씨대본_v4_20261211-1947.pdf",
+      "note": "대본 구어체 자연화(중복 인사·어색한 번역투 제거) 및 4인 전 파트 '어떻게 구현했고 어떻게 해결했는지' 기술 설명 보강(PPT v7 동기화)"
+    },
+    {
+      "target": "kwangbin_9x16",
+      "version": 5,
+      "updatedAt": "2026-12-11 19:47",
+      "file": "Campus-ReMarket-이광빈-9대16-큰글씨대본_v5_20261211-1947.pdf",
+      "note": "대본 구어체 자연화(중복 인사·어색한 번역투 제거) 및 4인 전 파트 '어떻게 구현했고 어떻게 해결했는지' 기술 설명 보강(PPT v7 동기화)"
+    },
+    {
+      "target": "kwangbin_9x8",
+      "version": 4,
+      "updatedAt": "2026-12-11 19:47",
+      "file": "Campus-ReMarket-이광빈-9대8-큰글씨대본_v4_20261211-1947.pdf",
+      "note": "대본 구어체 자연화(중복 인사·어색한 번역투 제거) 및 4인 전 파트 '어떻게 구현했고 어떻게 해결했는지' 기술 설명 보강(PPT v7 동기화)"
+    },
+    {
+      "target": "script_pdf",
+      "version": 7,
+      "updatedAt": "2026-12-11 20:11",
+      "file": "Campus-ReMarket-발표대본_v7_20261211-2011.pdf",
+      "note": "구현 기술 용어 제거 및 자연스러운 구어체 발표 대본 최종 정비(PPT v7 동기화)"
+    },
+    {
+      "target": "team_8x9",
+      "version": 5,
+      "updatedAt": "2026-12-11 20:11",
+      "file": "Campus-ReMarket-4인전체-FHD2분할-8대9-발표대본_v5_20261211-2011.pdf",
+      "note": "구현 기술 용어 제거 및 자연스러운 구어체 발표 대본 최종 정비(PPT v7 동기화)"
+    },
+    {
+      "target": "kwangbin_8x9",
+      "version": 5,
+      "updatedAt": "2026-12-11 20:11",
+      "file": "Campus-ReMarket-이광빈-FHD2분할-8대9-큰글씨대본_v5_20261211-2011.pdf",
+      "note": "구현 기술 용어 제거 및 자연스러운 구어체 발표 대본 최종 정비(PPT v7 동기화)"
+    },
+    {
+      "target": "kwangbin_9x16",
+      "version": 6,
+      "updatedAt": "2026-12-11 20:11",
+      "file": "Campus-ReMarket-이광빈-9대16-큰글씨대본_v6_20261211-2011.pdf",
+      "note": "구현 기술 용어 제거 및 자연스러운 구어체 발표 대본 최종 정비(PPT v7 동기화)"
+    },
+    {
+      "target": "kwangbin_9x8",
+      "version": 5,
+      "updatedAt": "2026-12-11 20:11",
+      "file": "Campus-ReMarket-이광빈-9대8-큰글씨대본_v5_20261211-2011.pdf",
+      "note": "구현 기술 용어 제거 및 자연스러운 구어체 발표 대본 최종 정비(PPT v7 동기화)"
+    },
+    {
+      "target": "script_pdf",
+      "version": 8,
+      "updatedAt": "2026-12-11 20:20",
+      "file": "Campus-ReMarket-발표대본_v8_20261211-2020.pdf",
+      "note": "김예솔 S19 '쌍방' 제거·자연화 및 4인 전 파트 어색한 구어체 표현 7곳 최종 다듬기"
+    },
+    {
+      "target": "team_8x9",
+      "version": 6,
+      "updatedAt": "2026-12-11 20:20",
+      "file": "Campus-ReMarket-4인전체-FHD2분할-8대9-발표대본_v6_20261211-2020.pdf",
+      "note": "김예솔 S19 '쌍방' 제거·자연화 및 4인 전 파트 어색한 구어체 표현 7곳 최종 다듬기"
+    },
+    {
+      "target": "kwangbin_8x9",
+      "version": 6,
+      "updatedAt": "2026-12-11 20:20",
+      "file": "Campus-ReMarket-이광빈-FHD2분할-8대9-큰글씨대본_v6_20261211-2020.pdf",
+      "note": "김예솔 S19 '쌍방' 제거·자연화 및 4인 전 파트 어색한 구어체 표현 7곳 최종 다듬기"
+    },
+    {
+      "target": "kwangbin_9x16",
+      "version": 7,
+      "updatedAt": "2026-12-11 20:20",
+      "file": "Campus-ReMarket-이광빈-9대16-큰글씨대본_v7_20261211-2020.pdf",
+      "note": "김예솔 S19 '쌍방' 제거·자연화 및 4인 전 파트 어색한 구어체 표현 7곳 최종 다듬기"
+    },
+    {
+      "target": "kwangbin_9x8",
+      "version": 6,
+      "updatedAt": "2026-12-11 20:20",
+      "file": "Campus-ReMarket-이광빈-9대8-큰글씨대본_v6_20261211-2020.pdf",
+      "note": "김예솔 S19 '쌍방' 제거·자연화 및 4인 전 파트 어색한 구어체 표현 7곳 최종 다듬기"
+    },
+    {
+      "target": "pptx",
+      "version": 8,
+      "updatedAt": "2026-12-11 20:37",
+      "file": "Campus-ReMarket-최종발표자료_v8_20261211-2037.pptx",
+      "note": "김예솔 S18 슬라이드 강조 네모칸 난잡함 해소 및 가독성 전면 개선 (오른쪽 박스 6→2개 축소·번호 핀·밝은 여백 범례 칩·그림자 제거)"
+    },
+    {
+      "target": "pptx",
+      "version": 9,
+      "updatedAt": "2026-12-11 20:47",
+      "file": "Campus-ReMarket-최종발표자료_v9_20261211-2047.pptx",
+      "note": "김예솔 팀원 백엔드+프론트엔드 풀스택 역할 반영(S08 역할표·S23 시연·S27 후기) 및 S19 카드 ① '쌍방' 문구 제거"
+    },
+    {
+      "target": "script_pdf",
+      "version": 9,
+      "updatedAt": "2026-12-11 20:47",
+      "file": "Campus-ReMarket-발표대본_v9_20261211-2047.pdf",
+      "note": "김예솔 팀원 백엔드+화면 풀스택 개발 역할 반영(S08·S17~S20·S23·S27·코드리뷰 전체 동기화)"
+    },
+    {
+      "target": "team_8x9",
+      "version": 7,
+      "updatedAt": "2026-12-11 20:47",
+      "file": "Campus-ReMarket-4인전체-FHD2분할-8대9-발표대본_v7_20261211-2047.pdf",
+      "note": "김예솔 팀원 백엔드+화면 풀스택 개발 역할 반영(S08·S17~S20·S23·S27·코드리뷰 전체 동기화)"
+    },
+    {
+      "target": "kwangbin_8x9",
+      "version": 7,
+      "updatedAt": "2026-12-11 20:47",
+      "file": "Campus-ReMarket-이광빈-FHD2분할-8대9-큰글씨대본_v7_20261211-2047.pdf",
+      "note": "김예솔 팀원 백엔드+화면 풀스택 개발 역할 반영(S08·S17~S20·S23·S27·코드리뷰 전체 동기화)"
+    },
+    {
+      "target": "kwangbin_9x16",
+      "version": 8,
+      "updatedAt": "2026-12-11 20:47",
+      "file": "Campus-ReMarket-이광빈-9대16-큰글씨대본_v8_20261211-2047.pdf",
+      "note": "김예솔 팀원 백엔드+화면 풀스택 개발 역할 반영(S08·S17~S20·S23·S27·코드리뷰 전체 동기화)"
+    },
+    {
+      "target": "kwangbin_9x8",
+      "version": 7,
+      "updatedAt": "2026-12-11 20:47",
+      "file": "Campus-ReMarket-이광빈-9대8-큰글씨대본_v7_20261211-2047.pdf",
+      "note": "김예솔 팀원 백엔드+화면 풀스택 개발 역할 반영(S08·S17~S20·S23·S27·코드리뷰 전체 동기화)"
+    },
+    {
+      "target": "script_pdf",
+      "version": 10,
+      "updatedAt": "2026-12-11 21:01",
+      "file": "Campus-ReMarket-발표대본_v10_20261211-2101.pdf",
+      "note": "발표 대본 본문 내 괄호 표현 전면 제거(입으로 소리내는 순수 대사만 유지)"
+    },
+    {
+      "target": "team_8x9",
+      "version": 8,
+      "updatedAt": "2026-12-11 21:01",
+      "file": "Campus-ReMarket-4인전체-FHD2분할-8대9-발표대본_v8_20261211-2101.pdf",
+      "note": "발표 대본 본문 내 괄호 표현 전면 제거(입으로 소리내는 순수 대사만 유지)"
     }
   ]
 }
