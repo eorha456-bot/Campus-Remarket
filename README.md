@@ -14,7 +14,7 @@
 학생 중고거래(**공강 시간 매칭 & 원클릭 직거래 예약**, 24시간 타임 할인, 매너온도), 학교 일정·커뮤니티, 주변 가게(AI 리뷰 요약), 사장·매니저 센터, 관리자 센터를 **단일 Spring Boot + React 19 통합 앱**으로 제공합니다.
 
 > **실서비스 접속 (Render + TiDB)**: [https://campus-remarket-t6vk.onrender.com](https://campus-remarket-t6vk.onrender.com) *(무료 티어 슬립 특성상 최초 접속 시 30~60초 소요될 수 있습니다)*  
-> **최종 발표자료 (`v9`)**: [Campus-ReMarket-최종발표자료_v9_20261211-2047.pptx](docs/Campus-ReMarket-%EC%B5%9C%EC%A2%85%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C_v9_20261211-2047.pptx) · **수정 이력**: [발표자료-수정이력.md](docs/%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C-%EC%88%98%EC%A0%95%EC%9D%B4%EB%A0%A5.md) · **전체 DB ERD**: [docs/db-erd.png](docs/db-erd.png)
+> **전체 DB ERD**: [docs/db-erd.png](docs/db-erd.png) · **배포 가이드**: [Render + TiDB 배포](docs/Render-TiDB-배포.md) · **시연 계정 안내**: [실행과 시연](docs/실행과-시연.md)
 
 ---
 
@@ -450,13 +450,11 @@ campus-remarket/
 ├── render.yaml                         # Render Blueprint (Docker · Free · Singapore)
 ├── frontend/                           # React 19 + Vite 통합 SPA
 ├── e2e/                                # Playwright E2E 테스트
-└── docs/                               # 프로젝트 문서, 전체 DB ERD(PNG), 최종 발표자료(PPTX) 및 배포 가이드
+└── docs/                               # 프로젝트 기술 문서, 전체 DB ERD(PNG), DDL/DML SQL 및 배포 가이드
 ```
 
 ### 추가 문서 링크
 - [전체 DB ERD (Crow's-Foot PNG, 25T · 2V)](docs/db-erd.png) · [테이블 생성 SQL (DDL)](docs/sql/01_create_tables.sql) · [초기·시연 데이터 SQL (DML)](docs/sql/02_insert_data.sql)
-- [최종 발표자료 (`v9`, 28슬라이드)](docs/Campus-ReMarket-%EC%B5%9C%EC%A2%85%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C_v9_20261211-2047.pptx) · [4인 발표 대본 (PDF `v10`)](docs/Campus-ReMarket-%EB%B0%9C%ED%91%9C%EB%8C%80%EB%B3%B8_v10_20261211-2101.pdf) · [발표 대본 (MD)](docs/%EB%B0%9C%ED%91%9C-%EB%8C%80%EB%B3%B8.md) · [발표자료 수정 이력](docs/%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C-%EC%88%98%EC%A0%95%EC%9D%B4%EB%A0%A5.md) · [시연 동영상 (FHD 60fps MP4)](docs/Campus-ReMarket-%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81-FHD60.mp4)
 - [패키지 구조](docs/패키지-구조.md) · [Java 파일별 역할](docs/파일별-역할.md)
 - [팀원용 코드·API 설명서](docs/코드와-API.md) · [React 실행·코드 흐름](docs/React-실행.md)
 - [실행 방법·시연 계정 안내](docs/실행과-시연.md) · [MySQL 연결 절차](docs/MySQL-연결.md) · [Render + TiDB 배포 가이드](docs/Render-TiDB-배포.md) · [H2 자료 이관 안내](tools/H2-이관.md)
-- [발표용 핵심 코드 리뷰 & 조장 회고 슬라이드 (HTML)](docs/presentation-code-review.html)
