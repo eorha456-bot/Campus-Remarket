@@ -1,4 +1,4 @@
-# 🎓 캠퍼스 리마켓 (Campus ReMarket)
+# 캠퍼스 리마켓 (Campus ReMarket)
 
 > **같은 캠퍼스 학생들의 겹치는 공강 시간을 활용한 신뢰 기반 직거래 · 캠퍼스 생활 통합 플랫폼**
 
@@ -7,55 +7,56 @@
 ![MyBatis](https://img.shields.io/badge/MyBatis-4.0.1-DC382C?style=flat-square)
 ![React](https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?style=flat-square&logo=vite&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=flat-square&logo=mysql&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-146%20Passed%20%2B%205%20E2E-24654f?style=flat-square)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-cammarket.up.railway.app-1a5646?style=flat-square&logo=railway&logoColor=white)](https://cammarket.up.railway.app)
+![MySQL / TiDB](https://img.shields.io/badge/MySQL%208.4%20%7C%20TiDB-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-149%20Passed%20%2B%205%20E2E-24654f?style=flat-square)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render%20%2B%20TiDB-1a5646?style=flat-square&logo=render&logoColor=white)](https://campus-remarket-t6vk.onrender.com)
 
 학생 중고거래(**공강 시간 매칭 & 원클릭 직거래 예약**, 24시간 타임 할인, 매너온도), 학교 일정·커뮤니티, 주변 가게(AI 리뷰 요약), 사장·매니저 센터, 관리자 센터를 **단일 Spring Boot + React 19 통합 앱**으로 제공합니다.
 
-> 🌐 **실서비스 접속**: [https://cammarket.up.railway.app](https://cammarket.up.railway.app) · 📊 **최종 발표자료 (`v3`)**: [Campus-ReMarket-최종발표자료_v3_20261210-1320.pptx](docs/Campus-ReMarket-%EC%B5%9C%EC%A2%85%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C_v3_20261210-1320.pptx) · 📝 **수정 이력**: [발표자료-수정이력.md](docs/%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C-%EC%88%98%EC%A0%95%EC%9D%B4%EB%A0%A5.md) · 🗂 **전체 DB ERD**: [docs/db-erd.png](docs/db-erd.png)
+> **실서비스 접속 (Render + TiDB)**: [https://campus-remarket-t6vk.onrender.com](https://campus-remarket-t6vk.onrender.com) *(무료 티어 슬립 특성상 최초 접속 시 30~60초 소요될 수 있습니다)*  
+> **최종 발표자료 (`v9`)**: [Campus-ReMarket-최종발표자료_v9_20261211-2047.pptx](docs/Campus-ReMarket-%EC%B5%9C%EC%A2%85%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C_v9_20261211-2047.pptx) · **수정 이력**: [발표자료-수정이력.md](docs/%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C-%EC%88%98%EC%A0%95%EC%9D%B4%EB%A0%A5.md) · **전체 DB ERD**: [docs/db-erd.png](docs/db-erd.png)
 
 ---
 
-## 📑 목차
+## 목차
 
-1. [핵심 기능](#-핵심-기능)
-2. [기술 스택](#-기술-스택)
-3. [시스템 아키텍처](#-시스템-아키텍처)
-4. [데이터베이스 ERD](#-데이터베이스-erd)
-5. [주요 화면 및 REST API](#-주요-화면-및-rest-api)
-6. [빠른 시작 (로컬 시연 · Docker · MySQL)](#-빠른-시작)
-7. [클라우드 배포 (Railway / HTTPS)](#-클라우드-배포-railway--https)
-8. [자동화 테스트 및 검증](#-자동화-테스트-및-검증)
-9. [프로젝트 구조 및 문서](#-프로젝트-구조-및-문서)
+1. [핵심 기능](#핵심-기능)
+2. [기술 스택](#기술-스택)
+3. [시스템 아키텍처](#시스템-아키텍처)
+4. [데이터베이스 ERD](#데이터베이스-erd)
+5. [주요 화면 및 REST API](#주요-화면-및-rest-api)
+6. [빠른 시작 (로컬 시연 · Docker · MySQL)](#빠른-시작)
+7. [클라우드 배포 (Render + TiDB / Railway)](#클라우드-배포-render--tidb--railway)
+8. [자동화 테스트 및 검증](#자동화-테스트-및-검증)
+9. [프로젝트 구조 및 문서](#프로젝트-구조-및-문서)
 
 ---
 
-## ✨ 핵심 기능
+## 핵심 기능
 
 | 영역 | 주요 기능 | 구현 포인트 |
 | --- | --- | --- |
-| **🕒 공강 시간 매칭 & 원클릭 예약** | 개인 공강 시간표(`월~금`, `09~17시`) 설정, **`🕒 공강 겹치는 상품만`** 필터·배지, 상품 상세 겹치는 공강 클릭 시 약속 시간 자동 입력, 판매글별 **원클릭 공강 예약 ON/OFF** 체크박스(기본 ON) | `(day_of_week, hour_slot)` 복합 인덱스 단일 조인으로 N+1 제거, 연속 슬롯 병합(`화 13:00~15:00`), `SchemaIntegrityMigration` 멱등 운영 DB 컬럼 보강 |
-| **📸 상품 사진 업로드 & 영구 정리** | 모바일 카메라 촬영 및 앨범 선택 업로드(장당 **10MB 미만**, `jpg/png/webp/gif`), 최대 3장 미리보기·대표 사진 지정 | `TransactionSynchronization.afterCommit()`으로 DB 커밋 확정 후에만 참조 0건 파일 삭제 + `ProductPhotoCleanupJob` 24시간 주기 고아 파일 자동 정리 |
-| **🛒 중고거래 · 타임할인 · 매너온도** | 같은 학교 범위(`CampusScope`) 판매글 CRUD(예약 취소 이력만 남은 글은 안전 삭제, 진행 중 예약·거래 완료 글은 보호), 24시간 타임 할인, 24시간 쿨다운 끌어올리기, 멱등성 키 기반 직거래 예약·완료·취소, 매너온도(`36.5°C`)·후기, 예약 알림(Outbox) | `sale_listing` 뷰 실시간 할인가 계산, 동시 예약·가격 변경·삭제 행 잠금(`SELECT ... FOR UPDATE`), 취소 주문 연관 FK 역순 정리, 계정·평가 전용 CSRF 분리 검증 |
-| **🏪 주변 가게 · AI 리뷰 요약** | 캠퍼스별 가게 탐색, 실시간 영업상태·학생 할인 혜택, 학생 리뷰 작성 및 **AI 리뷰 요약** | 외부 LLM(Gemini/OpenAI) 호출을 DB 트랜잭션 밖으로 분리해 커넥션 점유 차단, API 키 미설정 시 로컬 규칙 분석기 자동 폴백 |
-| **🏫 캠퍼스 생활 · 다중 포털** | 학교별 학사일정 달력·커뮤니티·좋아요/북마크, 사장·매니저 센터(가게 정보·영업상태·변경 이력), 관리자 센터(학교·가게 심사·업종 카탈로그·계정 관리) | React 19 SPA(`ErrorBoundary` + `React.lazy` 코드 스플리팅)와 세션·RBAC 권한 분리(`STUDENT` / `OWNER` / `MANAGER` / `ADMIN`) |
+| **공강 시간 매칭 & 원클릭 예약** | 개인 공강 시간표(`월~금`, `09~17시`) 설정, **`공강 겹치는 상품만`** 필터·배지, 상품 상세 겹치는 공강 클릭 시 약속 시간 자동 입력, 판매글별 **원클릭 공강 예약 ON/OFF** 체크박스(기본 ON) | `(day_of_week, hour_slot)` 복합 인덱스 단일 조인으로 N+1 제거, 연속 슬롯 병합(`화 13:00~15:00`), `SchemaIntegrityMigration` 멱등 운영 DB 컬럼 보강 |
+| **상품 사진 업로드 & 영구 정리** | 모바일 카메라 촬영 및 앨범 선택 업로드(장당 **10MB 미만**, `jpg/png/webp/gif`), 최대 3장 미리보기·대표 사진 지정 | `TransactionSynchronization.afterCommit()`으로 DB 커밋 확정 후에만 참조 0건 파일 삭제 + `ProductPhotoCleanupJob` 24시간 주기 고아 파일 자동 정리 |
+| **중고거래 · 타임할인 · 매너온도** | 같은 학교 범위(`CampusScope`) 판매글 CRUD(예약 취소 이력만 남은 글은 안전 삭제, 진행 중 예약·거래 완료 글은 보호), 24시간 타임 할인, 24시간 쿨다운 끌어올리기, 멱등성 키 기반 직거래 예약·완료·취소, 매너온도(`36.5°C`)·후기, 예약 알림(Outbox) | `sale_listing` 뷰 실시간 할인가 계산, 동시 예약·가격 변경·삭제 행 잠금(`SELECT ... FOR UPDATE`), 취소 주문 연관 FK 역순 정리, 계정·평가 전용 CSRF 분리 검증 |
+| **주변 가게 · AI 리뷰 요약** | 캠퍼스별 가게 탐색, 실시간 영업상태·학생 할인 혜택, 학생 리뷰 작성 및 **AI 리뷰 요약** | 외부 LLM(Gemini/OpenAI) 호출을 DB 트랜잭션 밖으로 분리해 커넥션 점유 차단, API 키 미설정 시 로컬 규칙 분석기 자동 폴백 |
+| **캠퍼스 생활 · 다중 포털** | 학교별 학사일정 달력·커뮤니티·좋아요/북마크, 사장·매니저 센터(가게 정보·영업상태·변경 이력), 관리자 센터(학교·가게 심사·업종 카탈로그·계정 관리) | React 19 SPA(`ErrorBoundary` + `React.lazy` 코드 스플리팅)와 세션·RBAC 권한 분리(`STUDENT` / `OWNER` / `MANAGER` / `ADMIN`) |
 
 ---
 
-## 🛠 기술 스택
+## 기술 스택
 
 | 구분 | 기술 |
 | --- | --- |
 | **Backend** | Java 25, Spring Boot 4.0.2, Spring Security (Session + CSRF), Spring Web MVC, MyBatis 4.0.1 (XML Mapper) |
 | **Frontend** | React 19.3, Vite 8.3, React Router 7 (`HashRouter`), TanStack Query 5 |
-| **Database** | MySQL 8.4 (운영 · Docker), H2 MySQL Mode (로컬 `demo` · 자동화 테스트) |
-| **Infra & Deploy** | Docker Multi-stage Build (`node:24-alpine` → `temurin:25-jdk` → `temurin:25-jre`), Railway (MySQL + 영구 볼륨), Caddy 2 (선택 HTTPS) |
-| **Testing** | JUnit 5 (31개 스위트, **131건**), Node `node:test` (**15건**), Playwright E2E (**5건**) |
+| **Database** | TiDB Cloud Serverless (운영 · MySQL 호환 · TLS), MySQL 8.4 (Docker · 로컬), H2 MySQL Mode (로컬 `demo` · 자동화 테스트) |
+| **Infra & Deploy** | Docker Multi-stage Build (`node:24-alpine` → `temurin:25-jdk` → `temurin:25-jre`), Render Blueprint (`render.yaml`), Railway, Caddy 2 (선택 HTTPS) |
+| **Testing** | JUnit 5 (32개 스위트, **134건**), Node `node:test` (**15건**), Playwright E2E (**5건**) |
 
 ---
 
-## 🏗 시스템 아키텍처
+## 시스템 아키텍처
 
 ```mermaid
 flowchart LR
@@ -64,14 +65,14 @@ flowchart LR
         Legacy["레거시 Thymeleaf<br/>/sales · /owner · /admin"]
     end
 
-    Proxy["Railway HTTPS / Caddy 2"]
+    Proxy["Render / Railway HTTPS · Caddy 2"]
 
     subgraph App["Spring Boot 4.0.2 / Java 25 (단일 bootJar)"]
         Sec["Security · CSRF · 멱등성"] --> API["REST API & Portal"] --> Svc["Service · CampusScope<br/>FreeTime · afterCommit 정리<br/>Outbox · AI 리뷰 요약"] --> DAO["MyBatis 4.0.1<br/>DAO / XML"]
     end
 
     subgraph Data["저장소 · 외부 연동"]
-        DB[("MySQL 8.4<br/>(demo/test: H2)")]
+        DB[("TiDB Cloud Serverless / MySQL 8.4<br/>(demo/test: H2)")]
         Uploads[("영구 파일 볼륨<br/>/var/lib/campus/uploads")]
         Ext["외부 연동 (선택)<br/>SMTP · Solapi · Maps<br/>AI LLM (Gemini/OpenAI)"]
     end
@@ -89,7 +90,7 @@ flowchart LR
 
 ---
 
-## 🗂 데이터베이스 ERD
+## 데이터베이스 ERD
 
 실제 운영 스키마([schema.sql](src/main/resources/schema.sql) 24T+2V, [calendar-schema.sql](src/main/resources/calendar-schema.sql) 1T) 기준 **전체 25개 테이블 · 2개 뷰 Crow's-Foot ERD**입니다.
 
@@ -296,7 +297,7 @@ erDiagram
 
 ---
 
-## 🧭 주요 화면 및 REST API
+## 주요 화면 및 REST API
 
 ### 화면 진입 경로
 | 화면 | React SPA 경로 (기본) | 레거시 HTML 경로 (호환용) |
@@ -320,7 +321,7 @@ erDiagram
 
 ---
 
-## 🚀 빠른 시작
+## 빠른 시작
 
 ### 사전 요구사항
 - **JDK 25** (IntelliJ 사용 시 Gradle JVM을 JDK 25로 설정)
@@ -380,35 +381,34 @@ WHERE @admin_hash REGEXP '^[$]2[aby][$][0-9]{2}[$][./A-Za-z0-9]{53}$';
 
 ---
 
-## ☁️ 클라우드 배포 (Railway / HTTPS)
+## 클라우드 배포 (Render + TiDB / Railway)
 
-- **운영 접속 주소**: [https://cammarket.up.railway.app](https://cammarket.up.railway.app)
+### 1) Render Blueprint + TiDB Cloud Serverless *(현재 상시 운영)*
+- **운영 접속 주소**: [https://campus-remarket-t6vk.onrender.com](https://campus-remarket-t6vk.onrender.com) *(무료 티어 15분 유휴 슬립 — 최초 접속 시 30~60초 소요 가능)*
+- **헬스체크**: [https://campus-remarket-t6vk.onrender.com/api/health](https://campus-remarket-t6vk.onrender.com/api/health)
+- **구성 요약**: 저장소 루트 [`render.yaml`](render.yaml) Blueprint + [`application-render.properties`](src/main/resources/application-render.properties) (`SPRING_PROFILES_ACTIVE=hosted,render`) 기반 자동 배포, Render 512MB RAM JVM 튜닝, TiDB Serverless TLS·HikariCP 유휴 연결 관리, `CAMPUS_PRESENTATION_SEED=true` 1회성 시연 데이터 자동 투입.
+- 상세 설정 및 트러블슈팅은 [Render + TiDB 배포 가이드](docs/Render-TiDB-배포.md)를 참고하세요.
 
-### Railway 배포 필수 설정
-`Dockerfile` 기반 멀티스테이지 빌드로 자동 배포되며, 아래 환경변수와 볼륨을 설정합니다.
+### 2) Railway / 자체 Docker HTTPS 배포 *(대안 구성)*
+`Dockerfile` 기반 멀티스테이지 빌드로 동일하게 배포할 수 있으며, 영구 볼륨이 필요한 환경에서는 아래 환경변수와 볼륨을 설정합니다.
 
 | 항목 | 설정값 | 설명 |
 | --- | --- | --- |
 | **Volume Mount** | `/var/lib/campus/uploads` | 업로드된 상품·가게·학교 사진 영구 저장 경로 |
 | `RAILWAY_RUN_UID` | `0` | Railway 볼륨 마운트 쓰기 권한 확보 |
-| `CAMPUS_DB_URL` | `jdbc:mysql://...` | Railway MySQL 연결 JDBC URL (`connectionTimeZone=%2B09:00` 권장) |
+| `CAMPUS_DB_URL` | `jdbc:mysql://...` | MySQL 연결 JDBC URL (`connectionTimeZone=%2B09:00` 권장) |
 | `CAMPUS_DB_USER` / `CAMPUS_DB_PASSWORD` | DB 계정 정보 | MySQL 접속 자격 증명 |
 | `CAMPUS_PRESENTATION_SEED` | `true` (시연 시) / `false` (실운영) | 1회성 시연 데이터 자동 시드 스위치 (`catalog_meta` 마커로 중복 투입 방지) |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | 선택 | 미설정 시 가게 리뷰 AI 요약 로컬 분석기 자동 폴백 |
 
 > 자체 서버에서 HTTPS를 직접 구성할 경우 `.env`의 `CAMPUS_DOMAIN` 설정 후 `docker compose --profile https up -d --build`로 Caddy 자동 인증서를 발급할 수 있습니다.
 
-### Render (무료 티어) + TiDB Cloud Serverless 배포
-포트폴리오 상시 운영을 위해 **Render Free Tier (512MB RAM · Docker)** + **TiDB Cloud Serverless (MySQL 호환 · TLS)** 구성을 함께 지원합니다.
-- 저장소 루트의 [`render.yaml`](render.yaml) Blueprint와 [`application-render.properties`](src/main/resources/application-render.properties) 프로파일(`SPRING_PROFILES_ACTIVE=hosted,render`), 헬스체크(`GET /api/health`)가 미리 구성되어 있습니다.
-- 상세 설정 절차(리전 일치, 512MB JVM 튜닝, TiDB HikariCP 유휴 연결 관리, 시연 데이터 자동 투입)는 [Render + TiDB 배포 가이드](docs/Render-TiDB-배포.md)를 참고하세요.
-
 ---
 
-## ✅ 자동화 테스트 및 검증
+## 자동화 테스트 및 검증
 
 ```powershell
-# 전체 검증 (JUnit 131건 + 프론트엔드 단위 테스트 15건 + Vite 번들 + bootJar)
+# 전체 검증 (JUnit 134건 + 프론트엔드 단위 테스트 15건 + Vite 번들 + bootJar)
 .\gradlew.bat check bootJar
 
 # 프론트엔드 단위 테스트만 빠르게 실행
@@ -418,17 +418,18 @@ npm --prefix frontend test
 .\gradlew.bat test --tests com.campus.remarket.FreeTimeMatchingTests
 .\gradlew.bat test --tests com.campus.remarket.ProductPhotoUploadTests
 .\gradlew.bat test --tests com.campus.remarket.SaleDeletionPolicyTests
+.\gradlew.bat test --tests com.campus.remarket.RenderTidbConfigTests
 ```
 
 | 테스트 계층 | 스위트 / 건수 | 주요 검증 범위 |
 | --- | --- | --- |
-| **백엔드 JUnit 5 (H2)** | **31 suites · 131 tests** | 보안/CSRF/RBAC, 공강 매칭·ON/OFF·원클릭 예약, 사진 업로드·`afterCommit` 삭제·24h 고아 정리, 취소 예약 판매글 삭제·FK 정리, 가게 리뷰 동시성·AI 요약, 멱등 스키마 마이그레이션, 시연 시드 |
+| **백엔드 JUnit 5 (H2)** | **32 suites · 134 tests** | 보안/CSRF/RBAC, 공강 매칭·ON/OFF·원클릭 예약, 사진 업로드·`afterCommit` 삭제·24h 고아 정리, 취소 예약 판매글 삭제·FK 정리, 가게 리뷰 동시성·AI 요약, 멱등 스키마 마이그레이션, 시연 시드, Render+TiDB 프로파일·`/api/health` |
 | **프론트엔드 `node:test`** | **15 tests** | API CSRF 자동 첨부, FormData 사진 업로드, 공강 저장·매칭 API, `productInput` ON/OFF 보존 |
 | **Playwright E2E (`e2e/`)** | **5 specs** | 실제 브라우저 기반 학생/사장/관리자 핵심 시나리오 ([React 실행·검증 문서](docs/React-실행.md)) |
 
 ---
 
-## 📂 프로젝트 구조 및 문서
+## 프로젝트 구조 및 문서
 
 ```text
 campus-remarket/
@@ -443,16 +444,18 @@ campus-remarket/
 │   ├── engagement/     # 통합 좋아요·북마크
 │   └── config/         # Security, CSRF, 멱등 스키마 마이그레이션, 시연 시드
 ├── src/main/resources/
-│   ├── schema.sql      # MySQL 8.4 운영 스키마 & 뷰
-│   └── mappers/        # MyBatis XML Mapper
-├── frontend/           # React 19 + Vite 통합 SPA
-├── e2e/                # Playwright E2E 테스트
-└── docs/               # 프로젝트 문서, 전체 DB ERD(PNG), 최종 발표자료(PPTX) 및 코드 리뷰 슬라이드
+│   ├── schema.sql                      # MySQL 8.4 / TiDB 운영 스키마 & 뷰
+│   ├── application-render.properties   # Render 512MB + TiDB Serverless 최적화 프로파일
+│   └── mappers/                        # MyBatis XML Mapper
+├── render.yaml                         # Render Blueprint (Docker · Free · Singapore)
+├── frontend/                           # React 19 + Vite 통합 SPA
+├── e2e/                                # Playwright E2E 테스트
+└── docs/                               # 프로젝트 문서, 전체 DB ERD(PNG), 최종 발표자료(PPTX) 및 배포 가이드
 ```
 
 ### 추가 문서 링크
 - [전체 DB ERD (Crow's-Foot PNG, 25T · 2V)](docs/db-erd.png) · [테이블 생성 SQL (DDL)](docs/sql/01_create_tables.sql) · [초기·시연 데이터 SQL (DML)](docs/sql/02_insert_data.sql)
-- [최종 발표자료 (`v3`, 28슬라이드)](docs/Campus-ReMarket-%EC%B5%9C%EC%A2%85%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C_v3_20261210-1320.pptx) · [4인 발표 대본 (PDF `v3`)](docs/Campus-ReMarket-%EB%B0%9C%ED%91%9C%EB%8C%80%EB%B3%B8_v3_20261210-1320.pdf) · [발표 대본 (MD)](docs/%EB%B0%9C%ED%91%9C-%EB%8C%80%EB%B3%B8.md) · [발표자료 수정 이력](docs/%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C-%EC%88%98%EC%A0%95%EC%9D%B4%EB%A0%A5.md) · [시연 동영상 (FHD 60fps MP4)](docs/Campus-ReMarket-%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81-FHD60.mp4)
+- [최종 발표자료 (`v9`, 28슬라이드)](docs/Campus-ReMarket-%EC%B5%9C%EC%A2%85%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C_v9_20261211-2047.pptx) · [4인 발표 대본 (PDF `v10`)](docs/Campus-ReMarket-%EB%B0%9C%ED%91%9C%EB%8C%80%EB%B3%B8_v10_20261211-2101.pdf) · [발표 대본 (MD)](docs/%EB%B0%9C%ED%91%9C-%EB%8C%80%EB%B3%B8.md) · [발표자료 수정 이력](docs/%EB%B0%9C%ED%91%9C%EC%9E%90%EB%A3%8C-%EC%88%98%EC%A0%95%EC%9D%B4%EB%A0%A5.md) · [시연 동영상 (FHD 60fps MP4)](docs/Campus-ReMarket-%EC%8B%9C%EC%97%B0%EC%98%81%EC%83%81-FHD60.mp4)
 - [패키지 구조](docs/패키지-구조.md) · [Java 파일별 역할](docs/파일별-역할.md)
 - [팀원용 코드·API 설명서](docs/코드와-API.md) · [React 실행·코드 흐름](docs/React-실행.md)
 - [실행 방법·시연 계정 안내](docs/실행과-시연.md) · [MySQL 연결 절차](docs/MySQL-연결.md) · [Render + TiDB 배포 가이드](docs/Render-TiDB-배포.md) · [H2 자료 이관 안내](tools/H2-이관.md)
