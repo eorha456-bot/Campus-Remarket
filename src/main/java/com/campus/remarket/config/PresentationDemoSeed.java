@@ -36,7 +36,7 @@ import java.time.ZoneId;
 import java.util.List;
 
 /**
- * 클라우드(Railway 등) 발표·시연 전용 1회성 데이터 시드.
+ * 클라우드(Render 등) 발표·시연 전용 1회성 데이터 시드.
  *
  * <p>기본값은 비활성(false)이며, 환경변수 {@code CAMPUS_PRESENTATION_SEED=true}를 명시한 경우에만
  * 최초 1회 실행된다. {@code catalog_meta} 마커를 남겨 재시작·재배포 시 중복 투입이나 기존 데이터 덮어쓰기를 막는다.
@@ -47,6 +47,7 @@ public class PresentationDemoSeed {
     private static final Logger log = LoggerFactory.getLogger(PresentationDemoSeed.class);
     static final String MARKER = "presentation-seed-v1";
     static final String INU_MARKER = "presentation-seed-inu-v1";
+    static final String SHOP_BADGE_MARKER = "presentation-seed-shop-badges-v1";
 
     private final JdbcTemplate db;
     private final SchoolDao schools;
@@ -100,7 +101,70 @@ public class PresentationDemoSeed {
     public boolean seedOnce() {
         boolean baseSeeded = seedBaseOnce();
         boolean inuSeeded = seedInuOnce();
-        return baseSeeded || inuSeeded;
+        boolean shopBadgesSynced = seedShopBadgesOnce();
+        return baseSeeded || inuSeeded || shopBadgesSynced;
+    }
+
+    private boolean seedShopBadgesOnce() {
+        Boolean synced =
+                transaction.execute(
+                        status -> {
+                            Integer existingMarker =
+                                    db.queryForObject(
+                                            "SELECT COUNT(*) FROM catalog_meta WHERE name=?",
+                                            Integer.class,
+                                            SHOP_BADGE_MARKER);
+                            if (existingMarker != null && existingMarker > 0) {
+                                return false;
+                            }
+
+                            School inha =
+                                    schools.findByCampusCode("INHA")
+                                            .or(() -> schools.findByName("인하대학교"))
+                                            .orElse(null);
+                            if (inha == null) {
+                                return false;
+                            }
+
+                            String updateSql =
+                                    "UPDATE shops SET status=?, availablespace=?, specialevent=?, checked=TRUE "
+                                            + "WHERE school_id=? AND shopname=?";
+                            db.update(
+                                    updateSql,
+                                    "영업중",
+                                    "여유 (12석)",
+                                    "학생증 제시 시 라면사리 1개 무료",
+                                    inha.getId(),
+                                    "이태리부대찌개 인하대역점");
+                            db.update(
+                                    updateSql,
+                                    "혼잡",
+                                    "대기 2팀",
+                                    "학생 테이블 음료 1캔 서비스",
+                                    inha.getId(),
+                                    "고수찜닭 본점");
+                            db.update(
+                                    updateSql,
+                                    "영업종료",
+                                    "금일 마감",
+                                    "재료 소진으로 오늘 영업 마감",
+                                    inha.getId(),
+                                    "양궈푸마라탕 인하대점");
+                            db.update(
+                                    updateSql,
+                                    "휴무",
+                                    "정기 휴무",
+                                    "매주 일요일 정기 휴무 안내",
+                                    inha.getId(),
+                                    "멘지");
+
+                            db.update("INSERT INTO catalog_meta(name) VALUES(?)", SHOP_BADGE_MARKER);
+                            log.info(
+                                    "Presentation shop 4-color status badges synced (marker={}).",
+                                    SHOP_BADGE_MARKER);
+                            return true;
+                        });
+        return Boolean.TRUE.equals(synced);
     }
 
     private boolean seedBaseOnce() {
@@ -190,7 +254,7 @@ public class PresentationDemoSeed {
 
                             ensureBusinessCategory("음식점");
 
-                            // 2. 주변 가게 (승인 3곳 + 관리자 심사 시연용 미승인 1곳)
+                            // 2. 주변 가게 (PPT S21 기준 4색 상태 배지: 영업중·혼잡·영업종료·휴무 4곳 모두 공개)
                             ShopDto italyShop =
                                     ensureShop(
                                             inha,
@@ -223,8 +287,8 @@ public class PresentationDemoSeed {
                                             "매일 11:00~21:50",
                                             "연중무휴",
                                             "학생 테이블 음료 1캔 서비스",
-                                            "영업중",
-                                            "보통 (6석)",
+                                            "혼잡",
+                                            "대기 2팀",
                                             true);
 
                             ShopDto malaShop =
@@ -240,9 +304,9 @@ public class PresentationDemoSeed {
                                             "마라탕 · 마라샹궈 · 꿔바로우",
                                             "일~금 12:00~22:00",
                                             "매주 토요일",
-                                            "2인 이상 방문 시 꿔바로우 소 1,000원 할인",
-                                            "영업중",
-                                            "여유 (10석)",
+                                            "재료 소진으로 오늘 영업 마감",
+                                            "영업종료",
+                                            "금일 마감",
                                             true);
 
                             ensureShop(
@@ -257,10 +321,10 @@ public class PresentationDemoSeed {
                                     "토리파이탄 라멘 · 차슈동",
                                     "매일 11:30~21:00",
                                     "매주 일요일",
-                                    "오픈 기념 토핑 1종 추가",
-                                    "영업중",
-                                    "여유 (8석)",
-                                    false);
+                                    "매주 일요일 정기 휴무 안내",
+                                    "휴무",
+                                    "정기 휴무",
+                                    true);
 
                             // 3. 가게 리뷰 시드 (AI 리뷰 요약 즉시 시연)
                             seedShopReviews(

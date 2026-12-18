@@ -18,6 +18,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -84,9 +86,21 @@ class PresentationDemoSeedTests {
         assertTrue(hasDiscounted, "타임할인(20%) 적용 상품이 포함되어야 합니다.");
 
         JsonNode shops = getJson(guest, "/api/shops");
-        assertEquals(3, shops.size(), "비로그인 기본 학교(인하대) 승인 가게 3곳이 노출되어야 합니다.");
-        long firstShopId = shops.get(0).get("id").asLong();
-        JsonNode reviewsPayload = getJson(guest, "/api/shops/" + firstShopId + "/reviews");
+        assertEquals(4, shops.size(), "비로그인 기본 학교(인하대) 4색 상태 배지 승인 가게 4곳이 노출되어야 합니다.");
+        Set<String> statuses = new HashSet<>();
+        Long italyShopId = null;
+        for (JsonNode s : shops) {
+            statuses.add(s.get("status").asText());
+            if ("이태리부대찌개 인하대역점".equals(s.get("title").asText())) {
+                italyShopId = s.get("id").asLong();
+            }
+        }
+        assertEquals(
+                Set.of("영업중", "혼잡", "영업종료", "휴무"),
+                statuses,
+                "인하대 4개 가게가 영업중·혼잡·영업종료·휴무 4가지 상태 배지를 모두 표시해야 합니다.");
+        assertNotNull(italyShopId, "이태리부대찌개 인하대역점이 목록에 있어야 합니다.");
+        JsonNode reviewsPayload = getJson(guest, "/api/shops/" + italyShopId + "/reviews");
         assertTrue(reviewsPayload.get("reviews").size() >= 2);
         assertFalse(reviewsPayload.get("summary").get("summary").asText().isBlank());
 
