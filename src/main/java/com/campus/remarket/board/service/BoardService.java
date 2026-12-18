@@ -7,6 +7,7 @@ import com.campus.remarket.board.dao.BoardDao;
 import com.campus.remarket.board.dto.BoardCategory;
 import com.campus.remarket.board.dto.BoardCommentDto;
 import com.campus.remarket.board.dto.BoardDto;
+import com.campus.remarket.shared.service.ContentModerationService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,11 +26,17 @@ public class BoardService {
     private final BoardDao dao;
     private final CampusScope scope;
     private final EngagementDao engagement;
+    private final ContentModerationService moderation;
 
-    public BoardService(BoardDao dao, CampusScope scope, EngagementDao engagement) {
+    public BoardService(
+            BoardDao dao,
+            CampusScope scope,
+            EngagementDao engagement,
+            ContentModerationService moderation) {
         this.dao = dao;
         this.scope = scope;
         this.engagement = engagement;
+        this.moderation = moderation;
     }
 
     public List<BoardDto> selectAll(Integer categoryId) {
@@ -124,6 +131,7 @@ public class BoardService {
         if (trimmed.length() > limit) {
             throw new IllegalArgumentException(label + "은 " + limit + "자까지 입력할 수 있어요.");
         }
+        moderation.requireCleanText(trimmed, label);
         return trimmed;
     }
 

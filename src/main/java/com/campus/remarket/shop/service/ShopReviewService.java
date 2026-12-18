@@ -11,6 +11,7 @@ import com.campus.remarket.shop.dto.ShopRatingStatDto;
 import com.campus.remarket.shop.dto.ShopReviewDto;
 import com.campus.remarket.shop.dto.ShopReviewSummaryDto;
 import com.campus.remarket.shop.dto.ShopReviewSummaryRecord;
+import com.campus.remarket.shared.service.ContentModerationService;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -57,6 +58,7 @@ public class ShopReviewService {
     private final ShopReviewAiAnalyzer analyzer;
     private final TransactionTemplate transaction;
     private final ObjectMapper json;
+    private final ContentModerationService moderation;
 
     public ShopReviewService(
             ShopDao shopDao,
@@ -66,7 +68,8 @@ public class ShopReviewService {
             MarketMember marketMember,
             ShopReviewAiAnalyzer analyzer,
             TransactionTemplate transaction,
-            ObjectMapper json) {
+            ObjectMapper json,
+            ContentModerationService moderation) {
         this.shopDao = shopDao;
         this.reviewDao = reviewDao;
         this.members = members;
@@ -75,6 +78,7 @@ public class ShopReviewService {
         this.analyzer = analyzer;
         this.transaction = transaction;
         this.json = json;
+        this.moderation = moderation;
     }
 
     public Map<Long, ShopRatingStatDto> ratingStatsForCurrentScope() {
@@ -103,6 +107,7 @@ public class ShopReviewService {
         int normalizedRating = validateRating(rating);
         List<String> normalizedTags = normalizeTags(tags);
         String normalizedContent = validateContent(content);
+        moderation.requireCleanText(normalizedContent, "리뷰 내용");
 
         transaction.executeWithoutResult(
                 status -> {

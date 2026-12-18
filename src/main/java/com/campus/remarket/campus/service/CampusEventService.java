@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import com.campus.remarket.campus.dao.CampusEventDao;
+import com.campus.remarket.shared.service.ContentModerationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,9 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CampusEventService {
     private final CampusEventDao dao;
+    private final ContentModerationService moderation;
 
-    public CampusEventService(CampusEventDao dao) {
+    public CampusEventService(CampusEventDao dao, ContentModerationService moderation) {
         this.dao = dao;
+        this.moderation = moderation;
     }
 
     /**
@@ -53,6 +56,7 @@ public class CampusEventService {
         if (trimmed.isEmpty() || trimmed.length() > maxLength) {
             throw new IllegalArgumentException(label + " 항목은 1~" + maxLength + "자로 입력해 주세요.");
         }
+        moderation.requireCleanText(trimmed, label);
         return trimmed;
     }
 }

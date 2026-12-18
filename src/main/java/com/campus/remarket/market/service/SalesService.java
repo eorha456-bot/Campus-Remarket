@@ -6,6 +6,7 @@ import com.campus.remarket.engagement.dao.EngagementDao;
 import com.campus.remarket.market.dao.SalesDao;
 import com.campus.remarket.member.dao.StudentDao;
 import com.campus.remarket.market.dto.SalesDto;
+import com.campus.remarket.shared.service.ContentModerationService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,18 +37,21 @@ public class SalesService {
     private final StudentDao students;
     private final EngagementDao engagement;
     private final ProductPhotos photos;
+    private final ContentModerationService moderation;
 
     public SalesService(
             SalesDao dao,
             StudentDao students,
             CampusScope scope,
             EngagementDao engagement,
-            ProductPhotos photos) {
+            ProductPhotos photos,
+            ContentModerationService moderation) {
         this.dao = dao;
         this.students = students;
         this.scope = scope;
         this.engagement = engagement;
         this.photos = photos;
+        this.moderation = moderation;
     }
 
     /**
@@ -84,6 +88,10 @@ public class SalesService {
         requireText(dto.getSeller(), "판매자 ID");
         requireText(dto.getCategory(), "카테고리");
         requireText(dto.getName(), "상품명");
+        moderation.requireCleanText(dto.getName(), "상품명");
+        moderation.requireCleanText(dto.getDetail(), "상품 설명");
+        moderation.requireCleanText(dto.getLocation(), "거래 장소");
+        moderation.requireSafeListing(dto.getName(), dto.getDetail());
         if (dto.getOprice() == null || dto.getOprice() < 0 || dto.getOprice() > 99999999)
             throw new IllegalArgumentException("표시가는 0~99,999,999원으로 입력하세요.");
         if (dto.getBuyprice() != null && dto.getBuyprice() < 0

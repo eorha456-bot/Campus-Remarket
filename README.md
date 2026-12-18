@@ -8,7 +8,7 @@
 ![React](https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![MySQL / TiDB](https://img.shields.io/badge/MySQL%208.4%20%7C%20TiDB-4479A1?style=flat-square&logo=mysql&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-149%20Passed%20%2B%205%20E2E-24654f?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-151%20Passed%20%2B%205%20E2E-24654f?style=flat-square)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Render%20%2B%20TiDB-1a5646?style=flat-square&logo=render&logoColor=white)](https://campus-remarket-t6vk.onrender.com)
 
 학생 중고거래(**공강 시간 매칭 & 원클릭 직거래 예약**, 24시간 타임 할인, 매너온도), 학교 일정·커뮤니티, 주변 가게(AI 리뷰 요약), 사장·매니저 센터, 관리자 센터를 **단일 Spring Boot + React 19 통합 앱**으로 제공합니다.
@@ -28,7 +28,8 @@
 6. [빠른 시작 (로컬 시연 · Docker · MySQL)](#빠른-시작)
 7. [클라우드 배포 (Render + TiDB / Railway)](#클라우드-배포-render--tidb--railway)
 8. [자동화 테스트 및 검증](#자동화-테스트-및-검증)
-9. [프로젝트 구조 및 문서](#프로젝트-구조-및-문서)
+9. [발표 피드백 반영 및 차후 고도화 설계](#발표-피드백-반영-및-차후-고도화-설계)
+10. [프로젝트 구조 및 문서](#프로젝트-구조-및-문서)
 
 ---
 
@@ -38,7 +39,7 @@
 | --- | --- | --- |
 | **공강 시간 매칭 & 원클릭 예약** | 개인 공강 시간표(`월~금`, `09~17시`) 설정, **`공강 겹치는 상품만`** 필터·배지, 상품 상세 겹치는 공강 클릭 시 약속 시간 자동 입력, 판매글별 **원클릭 공강 예약 ON/OFF** 체크박스(기본 ON) | `(day_of_week, hour_slot)` 복합 인덱스 단일 조인으로 N+1 제거, 연속 슬롯 병합(`화 13:00~15:00`), `SchemaIntegrityMigration` 멱등 운영 DB 컬럼 보강 |
 | **상품 사진 업로드 & 영구 정리** | 모바일 카메라 촬영 및 앨범 선택 업로드(장당 **10MB 미만**, `jpg/png/webp/gif`), 최대 3장 미리보기·대표 사진 지정 | `TransactionSynchronization.afterCommit()`으로 DB 커밋 확정 후에만 참조 0건 파일 삭제 + `ProductPhotoCleanupJob` 24시간 주기 고아 파일 자동 정리 |
-| **중고거래 · 타임할인 · 매너온도** | 같은 학교 범위(`CampusScope`) 판매글 CRUD(예약 취소 이력만 남은 글은 안전 삭제, 진행 중 예약·거래 완료 글은 보호), 24시간 타임 할인, 24시간 쿨다운 끌어올리기, 멱등성 키 기반 직거래 예약·완료·취소, 매너온도(`36.5°C`)·후기, 예약 알림(Outbox) | `sale_listing` 뷰 실시간 할인가 계산, 동시 예약·가격 변경·삭제 행 잠금(`SELECT ... FOR UPDATE`), 취소 주문 연관 FK 역순 정리, 계정·평가 전용 CSRF 분리 검증 |
+| **중고거래 · 타임할인 · 매너온도** | 같은 학교 범위(`CampusScope`) 판매글 CRUD(예약 취소 이력만 남은 글은 안전 삭제, 진행 중 예약·거래 완료 글은 보호), 24시간 타임 할인, 24시간 쿨다운 끌어올리기, 멱등성 키 기반 직거래 예약·완료·취소, 매너온도(`36.5°C`)·후기, 예약 알림(Outbox), **비속어·불법 품목 자동 필터링** | `sale_listing` 뷰 실시간 할인가 계산, 동시 예약·가격 변경·삭제 행 잠금(`SELECT ... FOR UPDATE`), 취소 주문 연관 FK 역순 정리, `ContentModerationService` 전 도메인 금칙어·불법 품목 차단, 계정·평가 전용 CSRF 분리 검증 |
 | **주변 가게 · AI 리뷰 요약** | 캠퍼스별 가게 탐색, 실시간 영업상태·학생 할인 혜택, 학생 리뷰 작성 및 **AI 리뷰 요약** | 외부 LLM(Gemini/OpenAI) 호출을 DB 트랜잭션 밖으로 분리해 커넥션 점유 차단, API 키 미설정 시 로컬 규칙 분석기 자동 폴백 |
 | **캠퍼스 생활 · 다중 포털** | 학교별 학사일정 달력·커뮤니티·좋아요/북마크, 사장·매니저 센터(가게 정보·영업상태·변경 이력), 관리자 센터(학교·가게 심사·업종 카탈로그·계정 관리) | React 19 SPA(`ErrorBoundary` + `React.lazy` 코드 스플리팅)와 세션·RBAC 권한 분리(`STUDENT` / `OWNER` / `MANAGER` / `ADMIN`) |
 
@@ -52,7 +53,7 @@
 | **Frontend** | React 19.3, Vite 8.3, React Router 7 (`HashRouter`), TanStack Query 5 |
 | **Database** | TiDB Cloud Serverless (운영 · MySQL 호환 · TLS), MySQL 8.4 (Docker · 로컬), H2 MySQL Mode (로컬 `demo` · 자동화 테스트) |
 | **Infra & Deploy** | Docker Multi-stage Build (`node:24-alpine` → `temurin:25-jdk` → `temurin:25-jre`), Render Blueprint (`render.yaml`), Railway, Caddy 2 (선택 HTTPS) |
-| **Testing** | JUnit 5 (32개 스위트, **134건**), Node `node:test` (**15건**), Playwright E2E (**5건**) |
+| **Testing** | JUnit 5 (33개 스위트, **136건**), Node `node:test` (**15건**), Playwright E2E (**5건**) |
 
 ---
 
@@ -408,7 +409,7 @@ WHERE @admin_hash REGEXP '^[$]2[aby][$][0-9]{2}[$][./A-Za-z0-9]{53}$';
 ## 자동화 테스트 및 검증
 
 ```powershell
-# 전체 검증 (JUnit 134건 + 프론트엔드 단위 테스트 15건 + Vite 번들 + bootJar)
+# 전체 검증 (JUnit 136건 + 프론트엔드 단위 테스트 15건 + Vite 번들 + bootJar)
 .\gradlew.bat check bootJar
 
 # 프론트엔드 단위 테스트만 빠르게 실행
@@ -419,13 +420,33 @@ npm --prefix frontend test
 .\gradlew.bat test --tests com.campus.remarket.ProductPhotoUploadTests
 .\gradlew.bat test --tests com.campus.remarket.SaleDeletionPolicyTests
 .\gradlew.bat test --tests com.campus.remarket.RenderTidbConfigTests
+.\gradlew.bat test --tests com.campus.remarket.ContentModerationTests
 ```
 
 | 테스트 계층 | 스위트 / 건수 | 주요 검증 범위 |
 | --- | --- | --- |
-| **백엔드 JUnit 5 (H2)** | **32 suites · 134 tests** | 보안/CSRF/RBAC, 공강 매칭·ON/OFF·원클릭 예약, 사진 업로드·`afterCommit` 삭제·24h 고아 정리, 취소 예약 판매글 삭제·FK 정리, 가게 리뷰 동시성·AI 요약, 멱등 스키마 마이그레이션, 시연 시드, Render+TiDB 프로파일·`/api/health` |
+| **백엔드 JUnit 5 (H2)** | **33 suites · 136 tests** | 보안/CSRF/RBAC, 공강 매칭·ON/OFF·원클릭 예약, 사진 업로드·`afterCommit` 삭제·24h 고아 정리, 취소 예약 판매글 삭제·FK 정리, 가게 리뷰 동시성·AI 요약, 비속어·불법 품목 필터링(`ContentModerationService`), 멱등 스키마 마이그레이션, 시연 시드(4색 가게 배지 포함), Render+TiDB 프로파일·`/api/health` |
 | **프론트엔드 `node:test`** | **15 tests** | API CSRF 자동 첨부, FormData 사진 업로드, 공강 저장·매칭 API, `productInput` ON/OFF 보존 |
 | **Playwright E2E (`e2e/`)** | **5 specs** | 실제 브라우저 기반 학생/사장/관리자 핵심 시나리오 ([React 실행·검증 문서](docs/React-실행.md)) |
+
+---
+
+## 발표 피드백 반영 및 차후 고도화 설계
+
+최종 발표 심사 과정에서 수렴한 6가지 현업·운영 피드백 중 즉시 효과가 높은 신뢰·안전 기능은 코드로 우선 구현했고, 중장기 운영 확장 과제는 기존 아키텍처에 맞춘 고도화 설계로 정리했습니다.
+
+### 1) 즉시 구현 반영 완료 (신뢰 · 안전 필터)
+- **비속어·욕설 자동 필터링 ([`ContentModerationService.java`](src/main/java/com/campus/remarket/shared/service/ContentModerationService.java))**: 판매글(`SalesService`), 커뮤니티 게시글·댓글(`BoardService`), 학교 일정(`CampusEventService`), 가게 리뷰(`ShopReviewService`), 거래 후기(`TradeReviewService`) 저장 시 공백·특수문자 우회 입력까지 정규화하여 차단하고, `시발점`·`전자공학` 등 정상 캠퍼스 어휘의 오탐을 방지했습니다.
+- **불법·거래금지 품목 1차 차단**: 중고거래 판매글 등록·수정 시 담배·주류, 의약품·마약류, 위조품·불법복제, 무기·위험물, 개인정보·학사부정(대리시험·과제대행 등) 키워드를 검출해 `HTTP 400`으로 즉시 차단합니다.
+
+### 2) 차후 아키텍처 고도화 설계
+| 피드백 영역 | 현재 기반 구조 | 고도화 설계 방향 |
+| --- | --- | --- |
+| **편입·자퇴 시 학적 진위 검증** | `StudentStatus` (`ENROLLED`/`GRADUATED`), 대학 이메일 6자리 인증 | `StudentStatus` 확장(`ON_LEAVE`·`TRANSFERRED`·`WITHDRAWN`) 및 **학기 단위(6개월) 학교 이메일 재인증 만료일(`verified_until`)** 도입. 만료 시 신규 거래·글쓰기를 자동 제한하고, 편입 시 새 대학 이메일 인증으로 소속(`school_id`)만 이관해 거래 이력 보존 |
+| **불법·유해 상품 다층 검증** | 1단계 금칙어·품목 필터(`ContentModerationService`), 실제 이미지 바이트 검사 | **2단계 신고 누적 자동 블라인드(`BLINDED`) + 관리자 센터 검토 로그** → **3단계 외부 이미지 유해성 검사 API(SafeSearch/Moderation)** 연동으로 텍스트·이미지 이중 검증 |
+| **상품성 · 접속률(리텐션) 강화** | 24시간 타임할인, 끌올, 히어로 캐러셀, 가게온 학생 혜택 | 개강·시험기간 전공책 프로모션 배너, 첫 공강 거래·후기 작성 시 **주변 가게 제휴 쿠폰 발급(사장님 센터 연동)**으로 학생 재방문율과 상권 유입을 동시 견인 |
+| **학과·조교 조직 소통 및 담당자 인수인계** | 사장님-매니저 위임(`owner_id`) 및 변경 감사 로그 패턴 | 권한을 개인 계정이 아닌 **`학과/조직(Department)` 엔티티에 귀속**시켜 조교가 교체되더라도 학과 공지·회식 제휴·행사 일정 이력이 단절되지 않는 **무중단 역할 인수인계** 구조 적용 |
+| **지역구 · 어린이집 등 타 도메인 확장** | `school_id` + `CampusScope` 멀티 테넌트 완전 데이터 격리 | `school` 도메인을 **`organization(대학·지역구·어린이집·학부모회)`**으로 일반화하고 진입 인증 수단(학교 이메일 → 초대코드·지역 인증)만 교체해 핵심 코드 재작성 없이 폐쇄형 신뢰 커뮤니티 플랫폼으로 수평 확장 |
 
 ---
 

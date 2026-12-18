@@ -8,6 +8,7 @@ import com.campus.remarket.review.dao.TradeReviewDao;
 import com.campus.remarket.market.dto.SalesDto;
 import com.campus.remarket.trade.dto.TradeDto;
 import com.campus.remarket.review.dto.TradeReviewDto;
+import com.campus.remarket.shared.service.ContentModerationService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,18 +28,21 @@ public class TradeReviewService {
     private final SalesDao salesDao;
     private final StudentDao students;
     private final MannerRatingDao legacyRatings;
+    private final ContentModerationService moderation;
 
     public TradeReviewService(
             TradeReviewDao reviewDao,
             TradeDao tradeDao,
             SalesDao salesDao,
             StudentDao students,
-            MannerRatingDao legacyRatings) {
+            MannerRatingDao legacyRatings,
+            ContentModerationService moderation) {
         this.students = students;
         this.legacyRatings = legacyRatings;
         this.reviewDao = reviewDao;
         this.tradeDao = tradeDao;
         this.salesDao = salesDao;
+        this.moderation = moderation;
     }
 
     @Transactional
@@ -59,6 +63,8 @@ public class TradeReviewService {
                 || dto.getAttitude() != null && dto.getAttitude().length() > 50
                 || dto.getContent() != null && dto.getContent().length() > 500)
             throw new IllegalArgumentException("주문번호·태도(50자)·후기(500자) 길이를 확인하세요.");
+        moderation.requireCleanText(dto.getAttitude(), "거래 태도");
+        moderation.requireCleanText(dto.getContent(), "거래 후기");
         // 같은 거래의 두 평가 API가 동시에 제출되어도 하나만 처리합니다.
         tradeDao.lockOne(dto.getOrderId());
         // 2. 거래 조회
